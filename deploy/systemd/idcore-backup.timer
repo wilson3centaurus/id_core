@@ -1,0 +1,10 @@
+[Unit]
+Description=Run NovaID backup regularly
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=20m
+
+[Install]
+WantedBy=timers.target

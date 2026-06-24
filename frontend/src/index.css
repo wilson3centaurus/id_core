@@ -1,0 +1,340 @@
+@import url("https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 20% 97%;
+    --foreground: 220 30% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 30% 10%;
+    --primary: 151 82% 25%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 14% 18%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 210 18% 94%;
+    --muted-foreground: 220 10% 42%;
+    --accent: 151 68% 32%;
+    --accent-foreground: 0 0% 100%;
+    --border: 214 18% 86%;
+    --input: 214 18% 86%;
+    --ring: 151 82% 25%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 220 30% 10%;
+    --foreground: 210 30% 96%;
+    --card: 220 26% 13%;
+    --card-foreground: 210 30% 96%;
+    --primary: 151 68% 40%;
+    --primary-foreground: 220 30% 8%;
+    --secondary: 210 20% 90%;
+    --secondary-foreground: 220 30% 8%;
+    --muted: 220 22% 18%;
+    --muted-foreground: 214 15% 72%;
+    --accent: 151 62% 42%;
+    --accent-foreground: 220 30% 8%;
+    --border: 220 20% 24%;
+    --input: 220 20% 24%;
+    --ring: 151 68% 42%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+
+  body {
+    @apply min-h-screen bg-background font-body text-foreground antialiased;
+  }
+
+  #root {
+    @apply min-h-screen;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: #04733a;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply border border-border bg-white shadow-sm;
+  }
+
+  .app-sidebar {
+    @apply flex flex-col rounded-lg border border-border bg-white p-3 shadow-sm lg:min-h-[calc(100vh-1.5rem)];
+  }
+
+  .dashboard-hero {
+    @apply flex flex-col gap-3 rounded-lg border border-border bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between;
+  }
+
+  .field-label {
+    @apply text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground;
+  }
+
+  .control-select {
+    @apply h-9 w-full rounded-md border border-border bg-white px-3 text-xs outline-none transition focus:ring-2 focus:ring-ring;
+  }
+
+  .student-row {
+    @apply flex w-full items-center justify-between gap-3 rounded-md border border-border bg-white px-3 py-2 text-left text-xs transition hover:border-emerald-700;
+  }
+
+  .student-row-active {
+    @apply border-emerald-700 bg-emerald-50 text-emerald-950;
+  }
+
+  .class-row {
+    @apply flex w-full items-center justify-between gap-3 rounded-md border border-border bg-white px-3 py-2 text-left text-xs transition hover:border-emerald-700;
+  }
+
+  .class-row-active {
+    @apply border-emerald-700 bg-emerald-50 text-emerald-950;
+  }
+
+  .class-settings-row {
+    @apply flex items-center gap-3 rounded-md border border-border bg-white p-3 text-xs;
+  }
+
+  .icon-button {
+    @apply inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-white text-muted-foreground transition hover:border-red-300 hover:text-red-700;
+  }
+
+  .source-row {
+    @apply grid gap-1 rounded-md border border-border bg-white p-3 text-xs;
+  }
+
+  .student-record-row {
+    @apply relative flex w-full items-center gap-3 rounded-md border border-border bg-white p-3 text-xs transition hover:border-emerald-700;
+  }
+
+  .student-bulk-bar {
+    @apply flex flex-wrap items-center gap-2 rounded-md border border-border bg-slate-50 p-2;
+  }
+
+  .student-bulk-toggle {
+    @apply inline-flex items-center gap-2 text-xs font-medium text-foreground;
+  }
+
+  .student-bulk-toggle input,
+  .student-check input {
+    accent-color: #04733a;
+  }
+
+  .student-bulk-count {
+    @apply text-[11px] text-muted-foreground;
+  }
+
+  .student-bulk-actions {
+    @apply ml-auto flex flex-wrap gap-2;
+  }
+
+  .student-check {
+    @apply flex shrink-0 items-center;
+  }
+
+  .student-photo-wrap {
+    @apply relative flex h-12 w-12 shrink-0 items-center justify-center rounded-md border-0 bg-slate-100 p-0 text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-400;
+  }
+
+  .student-photo-wrap img {
+    @apply h-full w-full rounded-md object-cover;
+  }
+
+  .student-photo-wrap:hover img {
+    position: absolute;
+    z-index: 30;
+    left: 0;
+    top: 0;
+    width: 180px;
+    height: 180px;
+    max-width: none;
+    border-radius: 8px;
+    box-shadow: 0 18px 45px rgba(15, 23, 42, 0.2);
+  }
+
+  .student-record-actions {
+    @apply flex shrink-0 flex-col gap-2;
+  }
+
+  .mini-action {
+    @apply inline-flex h-8 items-center justify-center gap-2 rounded-md border border-border bg-white px-3 text-[11px] font-medium text-foreground transition hover:border-emerald-700;
+  }
+
+  .mini-action-danger {
+    @apply hover:border-red-300 hover:text-red-700;
+  }
+
+  .photo-color-tools {
+    @apply grid grid-cols-[44px,minmax(0,1fr),auto] gap-2;
+  }
+
+  .color-input {
+    @apply h-9 w-11 cursor-pointer rounded-md border border-border bg-white p-1;
+  }
+
+  .upload-control {
+    @apply flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-border bg-white px-3 text-xs font-medium text-foreground transition hover:border-emerald-700;
+  }
+
+  .layout-tool {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-white px-3 text-xs font-medium transition hover:border-emerald-700;
+  }
+
+  .layout-tool-active {
+    @apply border-emerald-700 bg-emerald-50 text-emerald-900;
+  }
+
+  .preview-stage {
+    @apply w-full overflow-auto rounded-md border border-border bg-slate-100 p-3;
+  }
+
+  .id-card-preview {
+    position: relative;
+    container-type: inline-size;
+    aspect-ratio: 1050 / 650;
+    width: min(100%, 1050px);
+    overflow: hidden;
+    border-radius: 4px;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.14);
+  }
+
+  .id-photo-slot {
+    position: absolute;
+    left: 10.476%;
+    top: 29.846%;
+    width: 22.857%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    border-radius: 9999px;
+  }
+
+  .id-photo-slot:active {
+    cursor: grabbing;
+  }
+
+  .id-photo-slot img {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    transform-origin: center;
+    user-select: none;
+  }
+
+  .id-photo-slot span {
+    @apply flex h-full w-full items-center justify-center bg-slate-100 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400;
+  }
+
+  .layout-photo-box,
+  .layout-text-box {
+    position: absolute;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .layout-photo-box {
+    overflow: hidden;
+    border-radius: 9999px;
+    border: 1px solid #04733a;
+    background: transparent;
+  }
+
+  .layout-photo-fill {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .layout-photo-box img {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    transform-origin: center;
+  }
+
+  .layout-photo-box span {
+    position: relative;
+    z-index: 1;
+    @apply flex h-full w-full items-center justify-center text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400;
+  }
+
+  .layout-text-box {
+    overflow: hidden;
+    border: 1px dashed transparent;
+    background: transparent;
+    color: #111111;
+    font-family: Georgia, "Times New Roman", serif;
+    line-height: 1;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .layout-validity {
+    color: #04733a;
+    font-style: italic;
+  }
+
+  .layout-selected {
+    border-color: #0f766e;
+    background: rgba(236, 253, 245, 0.55);
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+  }
+
+  .id-value {
+    position: absolute;
+    color: #111111;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(14px, 2.9cqw, 30px);
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .id-name {
+    left: 51.81%;
+    top: 31.1%;
+    width: 37.15%;
+  }
+
+  .id-number {
+    left: 51.81%;
+    top: 44%;
+    width: 34.3%;
+  }
+
+  .id-dob {
+    left: 51.81%;
+    top: 56.6%;
+    width: 26.6%;
+  }
+
+  .id-validity {
+    left: 49.14%;
+    top: 73.4%;
+    width: 24%;
+    color: #04733a;
+    font-size: clamp(12px, 2.5cqw, 26px);
+    font-style: italic;
+  }
+}

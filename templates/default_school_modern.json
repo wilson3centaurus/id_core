@@ -1,0 +1,92 @@
+{
+  "id": "default_school_modern",
+  "name": "Default School Modern",
+  "school_id": "demo",
+  "description": "Glassmorphism-inspired modern school ID card template.",
+  "canvas_width": 1050,
+  "canvas_height": 650,
+  "background_image": "templates/assets/default-background.png",
+  "photo": {
+    "x": 72,
+    "y": 166,
+    "width": 260,
+    "height": 300,
+    "shape": "rounded",
+    "radius": 42,
+    "fit": "cover"
+  },
+  "qr": {
+    "enabled": true,
+    "x": 864,
+    "y": 458,
+    "size": 118
+  },
+  "fields": [
+    {
+      "key": "student_name",
+      "label": "Student Name",
+      "x": 392,
+      "y": 188,
+      "width": 560,
+      "height": 54,
+      "font_size": 34,
+      "color": "#F8FAFC",
+      "align": "left",
+      "font_family": "DejaVuSans.ttf",
+      "uppercase": true
+    },
+    {
+      "key": "id_number",
+      "label": "ID Number",
+      "x": 392,
+      "y": 284,
+      "width": 360,
+      "height": 40,
+      "font_size": 27,
+      "color": "#C7D2FE",
+      "align": "left",
+      "font_family": "DejaVuSans.ttf",
+      "uppercase": false
+    },
+    {
+      "key": "student_class",
+      "label": "Class",
+      "x": 392,
+      "y": 342,
+      "width": 260,
+      "height": 40,
+      "font_size": 24,
+      "color": "#E2E8F0",
+      "align": "left",
+      "font_family": "DejaVuSans.ttf",
+      "uppercase": false
+    },
+    {
+      "key": "dob",
+      "label": "Date Of Birth",
+      "x": 392,
+      "y": 398,
+      "width": 260,
+      "height": 40,
+      "font_size": 24,
+      "color": "#E2E8F0",
+      "align": "left",
+      "font_family": "DejaVuSans.ttf",
+      "uppercase": false
+    },
+    {
+      "key": "validity",
+      "label": "Validity",
+      "x": 392,
+      "y": 454,
+      "width": 260,
+      "height": 40,
+      "font_size": 24,
+      "color": "#E2E8F0",
+      "align": "left",
+      "font_family": "DejaVuSans.ttf",
+      "uppercase": false
+    }
+  ],
+  "output_scale": 2
+}

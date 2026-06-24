@@ -1,0 +1,79 @@
+{
+  "id": "rusununguko_reference",
+  "name": "Rusununguko Reference Style",
+  "school_id": "rusununguko",
+  "description": "Reference card style with white body, green header, circular portrait and curved footer based on the supplied sample.",
+  "canvas_width": 1050,
+  "canvas_height": 650,
+  "background_image": "templates/assets/rusununguko-reference.png",
+  "photo": {
+    "x": 110,
+    "y": 194,
+    "width": 240,
+    "height": 240,
+    "shape": "circle",
+    "radius": 120,
+    "fit": "cover"
+  },
+  "qr": {
+    "enabled": false,
+    "x": 0,
+    "y": 0,
+    "size": 0
+  },
+  "fields": [
+    {
+      "key": "student_name",
+      "label": "Student Name",
+      "x": 544,
+      "y": 196,
+      "width": 356,
+      "height": 40,
+      "font_size": 25,
+      "color": "#111111",
+      "align": "left",
+      "font_family": "DejaVuSerif.ttf",
+      "uppercase": false
+    },
+    {
+      "key": "id_number",
+      "label": "ID Number",
+      "x": 544,
+      "y": 280,
+      "width": 320,
+      "height": 40,
+      "font_size": 25,
+      "color": "#111111",
+      "align": "left",
+      "font_family": "DejaVuSerif.ttf",
+      "uppercase": false
+    },
+    {
+      "key": "dob",
+      "label": "Date of Birth",
+      "x": 544,
+      "y": 362,
+      "width": 220,
+      "height": 40,
+      "font_size": 25,
+      "color": "#111111",
+      "align": "left",
+      "font_family": "DejaVuSerif.ttf",
+      "uppercase": false
+    },
+    {
+      "key": "validity",
+      "label": "Validity",
+      "x": 516,
+      "y": 468,
+      "width": 250,
+      "height": 36,
+      "font_size": 22,
+      "color": "#04733A",
+      "align": "left",
+      "font_family": "DejaVuSerif-Italic.ttf",
+      "uppercase": false
+    }
+  ],
+  "output_scale": 2
+}

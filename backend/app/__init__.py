@@ -1,0 +1,1 @@
+"""NovaID backend application package."""

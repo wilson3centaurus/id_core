@@ -1,0 +1,7 @@
+[Unit]
+Description=Backup NovaID application data
+
+[Service]
+Type=oneshot
+Environment=RCLONE_REMOTE=gdrive:idcore-backups
+ExecStart=/opt/idcore/deploy/scripts/backup_to_gdrive.sh
