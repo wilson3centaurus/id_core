@@ -33,6 +33,7 @@ export function DashboardOverviewPage() {
   const classPresets = useMemo(() => state.classes.filter((classItem) => classItem.id !== "not_assigned"), [state.classes]);
   const readiness = state.stats?.total_students ? (state.stats.students_with_photos / state.stats.total_students) * 100 : 0;
   const activeBaseImage = localStorage.getItem("idCoreBaseImage") ?? "templates/assets/rusununguko-reference.png";
+  const activeBaseImageName = activeBaseImage.split("/").slice(-1)[0] ?? activeBaseImage;
 
   const topMetrics = [
     {
@@ -137,7 +138,7 @@ export function DashboardOverviewPage() {
             <div className="space-y-3">
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Base image</p>
-                <p className="mt-2 text-sm font-medium text-slate-900">{activeBaseImage.split("/").at(-1)}</p>
+                <p className="mt-2 text-sm font-medium text-slate-900">{activeBaseImageName}</p>
                 <p className="mt-1 text-xs text-slate-500">Current template background for print preview and PNG export.</p>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">

@@ -42,7 +42,7 @@ jobs:
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
           source: "backend,frontend,templates,configs,deploy,.gitignore,README.md"
           target: "/opt/idcore"
           overwrite: true
@@ -53,7 +53,7 @@ jobs:
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
           script: |
             chmod +x /opt/idcore/deploy/scripts/deploy_server.sh
             /opt/idcore/deploy/scripts/deploy_server.sh

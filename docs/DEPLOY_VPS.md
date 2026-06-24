@@ -43,11 +43,13 @@ Add these repository secrets:
 
 - `VPS_HOST`
 - `VPS_USER`
-- `VPS_SSH_KEY`
+- `VPS_PASSWORD`
 
 Then pushing to `main` triggers `.github/workflows/deploy-vps.yml`.
 
 That workflow uploads code and template assets only. Student photos, generated PNGs, and the SQLite database stay on the VPS so a deploy does not wipe live records.
+
+This password-based deploy is the quickest way to get automated releases going. Once the server is stable again, it is worth switching the workflow to an SSH deploy key.
 
 ## Backups
 

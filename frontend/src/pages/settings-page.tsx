@@ -27,6 +27,7 @@ export function SettingsPage() {
   const basePreviewUrl =
     sessionBasePreview ??
     (activeBaseImage.startsWith("blob:") || activeBaseImage.startsWith("data:") ? activeBaseImage : `${api.baseUrl}/${activeBaseImage}`);
+  const activeBaseImageName = activeBaseImage.split("/").slice(-1)[0] ?? activeBaseImage;
 
   function refresh() {
     api
@@ -130,7 +131,7 @@ export function SettingsPage() {
         <Card className="rounded-2xl border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <CardContent className="p-4">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Base image</p>
-            <p className="mt-2 text-lg font-semibold text-slate-950">{activeBaseImage.split("/").at(-1)}</p>
+            <p className="mt-2 text-lg font-semibold text-slate-950">{activeBaseImageName}</p>
             <p className="mt-1 text-xs text-slate-500">Used by preview and PNG export.</p>
           </CardContent>
         </Card>
