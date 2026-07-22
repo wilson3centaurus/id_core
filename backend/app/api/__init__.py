@@ -1,1 +1,1 @@
-"""API routers for NovaID."""
+"""API routers for IDCore Studio."""

@@ -7,7 +7,8 @@ from uuid import uuid4
 
 from fastapi import UploadFile
 
-from app.core.paths import TEMPLATE_ASSETS_DIR, UPLOADS_PHOTOS_DIR, UPLOADS_STUDENTS_DIR
+from app.core.paths import PROJECT_DIR, TEMPLATE_ASSETS_DIR, UPLOADS_PHOTOS_DIR, UPLOADS_REPORTS_DIR, UPLOADS_STUDENTS_DIR
+from app.services.image_ops import remove_background_bytes
 
 
 def timestamped_name(original_name: str) -> str:
@@ -41,3 +42,12 @@ async def save_photo_collection(collection_id: str, uploads: Iterable[UploadFile
 
 async def save_background_asset(upload: UploadFile) -> Path:
     return await save_upload_file(upload, TEMPLATE_ASSETS_DIR)
+
+
+async def save_report_photo_cutout(upload: UploadFile) -> tuple[Path, str]:
+    UPLOADS_REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    output_name = timestamped_name(Path(upload.filename or "report-photo.png").stem + ".png")
+    file_path = UPLOADS_REPORTS_DIR / output_name
+    contents = await upload.read()
+    remove_background_bytes(contents, file_path)
+    return file_path, f"/{file_path.relative_to(PROJECT_DIR).as_posix()}"

@@ -15,6 +15,15 @@ uploads/photos/
 uploads/templates/
 data/
 frontend/.env.production
+frontend/*.tsbuildinfo
+.venv-desktop/
+build-desktop/
+dist-desktop/
+desktop/*.spec
+IDCore Studio.spec
+cloud-sync.env
+configs/cloud-sync.env
+tmp-report-*.png
 !outputs/sample/
 !outputs/sample/**
 !uploads/photos/demo/

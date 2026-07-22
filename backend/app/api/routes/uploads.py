@@ -5,8 +5,8 @@ from pathlib import Path
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from app.core.paths import PROJECT_DIR, TEMPLATE_ASSETS_DIR, UPLOADS_PHOTOS_DIR, UPLOADS_STUDENTS_DIR
-from app.models.schemas import DataSourceItem, StudentRecord, UploadResponse
-from app.services.file_store import save_background_asset, save_photo_collection, save_student_dataset
+from app.models.schemas import DataSourceItem, ProcessedPhotoResponse, StudentRecord, UploadResponse
+from app.services.file_store import save_background_asset, save_photo_collection, save_report_photo_cutout, save_student_dataset
 from app.utils.dataframe import load_student_dataframe
 
 
@@ -124,3 +124,12 @@ async def upload_background(file: UploadFile = File(...)) -> UploadResponse:
     saved_path = await save_background_asset(file)
     relative_path = Path("templates") / "assets" / saved_path.name
     return UploadResponse(message="Background uploaded", file_name=relative_path.as_posix())
+
+
+@router.post("/report-photo-cutout", response_model=ProcessedPhotoResponse)
+async def upload_report_photo_cutout(file: UploadFile = File(...)) -> ProcessedPhotoResponse:
+    try:
+        saved_path, photo_url = await save_report_photo_cutout(file)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return ProcessedPhotoResponse(message="Photo background removed", photo_url=photo_url, file_name=saved_path.name)

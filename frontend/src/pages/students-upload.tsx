@@ -1,5 +1,5 @@
 import { ChangeEvent, ReactNode, useDeferredValue, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Download, Eye, FileSpreadsheet, ImageUp, Plus, Save, Search, Trash2, UploadCloud, X } from "lucide-react";
+import { AlertTriangle, Download, Eye, FileSpreadsheet, ImageUp, Plus, RefreshCw, Save, Search, Trash2, UploadCloud, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import { downloadStudentIdCard } from "@/lib/id-card";
-import type { ClassRecord, DuplicateCandidate, StudentDbRecord } from "@/lib/types";
+import type { AppSettings, ClassRecord, DuplicateCandidate, StudentDbRecord } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type StudentForm = {
@@ -21,6 +21,7 @@ type StudentForm = {
   class_id: string;
   validity: string;
   comment: string;
+  photo_ref: string;
   photo: File | null;
   photo_preview: string;
 };
@@ -40,11 +41,14 @@ const emptyForm: StudentForm = {
   class_id: "not_assigned",
   validity: "",
   comment: "",
+  photo_ref: "",
   photo: null,
   photo_preview: "",
 };
 
 const DEFAULT_BASE_TEMPLATE_PATH = "templates/assets/rusununguko-reference.png";
+const LEGACY_BASE_IMAGE = localStorage.getItem("idCoreBaseImage") ?? DEFAULT_BASE_TEMPLATE_PATH;
+const DEFAULT_REPORT_BASE_IMAGE = "templates/assets/report-book-reference.png";
 const SAMPLE_CSV_URL = `${api.baseUrl}/configs/sample_students_db.csv`;
 
 function cleanName(value: string) {
@@ -67,6 +71,7 @@ function formFromStudent(student: StudentDbRecord): StudentForm {
     class_id: student.class_id ?? "not_assigned",
     validity: student.validity,
     comment: student.comment,
+    photo_ref: student.photo_ref,
     photo: null,
     photo_preview: student.photo_url ? `${api.baseUrl}${student.photo_url}` : "",
   };
@@ -101,29 +106,44 @@ export function StudentsUploadPage() {
   const navigate = useNavigate();
   const { pushToast } = useAppToast();
   const [classes, setClasses] = useState<ClassRecord[]>([]);
+  const [appSettings, setAppSettings] = useState<AppSettings>({ base_image: LEGACY_BASE_IMAGE, report_base_image: DEFAULT_REPORT_BASE_IMAGE, not_assigned_validity: "2026-2029" });
   const [students, setStudents] = useState<StudentDbRecord[]>([]);
   const [selectedClassId, setSelectedClassId] = useState("all");
+  const [sortBy, setSortBy] = useState<"name_asc" | "updated_desc">("name_asc");
   const [form, setForm] = useState<StudentForm>(freshForm());
   const [query, setQuery] = useState("");
   const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [photoSyncFolder, setPhotoSyncFolder] = useState("");
   const [duplicates, setDuplicates] = useState<DuplicateCandidate[]>([]);
   const [status, setStatus] = useState("");
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [isStudentModalOpen, setIsStudentModalOpen] = useState(false);
   const [isCsvModalOpen, setIsCsvModalOpen] = useState(false);
+  const [isPhotoSyncModalOpen, setIsPhotoSyncModalOpen] = useState(false);
   const deferredQuery = useDeferredValue(query);
 
-  const baseTemplatePath = localStorage.getItem("idCoreBaseImage") ?? DEFAULT_BASE_TEMPLATE_PATH;
-  const sessionBasePreview = sessionStorage.getItem("idCoreBaseImagePreview");
-  const baseTemplateUrl =
-    sessionBasePreview ??
-    (baseTemplatePath.startsWith("blob:") || baseTemplatePath.startsWith("data:") ? baseTemplatePath : `${api.baseUrl}/${baseTemplatePath}`);
+  const baseTemplatePath = appSettings.base_image || DEFAULT_BASE_TEMPLATE_PATH;
+  const baseTemplateUrl = `${api.baseUrl}/${baseTemplatePath}`;
 
   function refresh() {
-    Promise.all([api.listClasses(), api.listDbStudents()])
-      .then(([classList, studentList]) => {
-        setClasses(classList);
-        setStudents(studentList);
+    Promise.allSettled([api.listClasses(), api.listDbStudents(), api.getAppSettings()])
+      .then((results) => {
+        const classesResult = results[0];
+        const studentsResult = results[1];
+        const settingsResult = results[2];
+
+        if (classesResult.status !== "fulfilled" || studentsResult.status !== "fulfilled") {
+          throw new Error("Could not load student records.");
+        }
+
+        const settings =
+          settingsResult.status === "fulfilled"
+            ? settingsResult.value
+            : { base_image: LEGACY_BASE_IMAGE, report_base_image: DEFAULT_REPORT_BASE_IMAGE, not_assigned_validity: "2026-2029" };
+
+        setClasses(classesResult.value);
+        setStudents(studentsResult.value);
+        setAppSettings(settings);
       })
       .catch((error) => {
         const message = error instanceof Error ? error.message : "Could not load student records.";
@@ -148,15 +168,25 @@ export function StudentsUploadPage() {
 
   const filteredStudents = useMemo(() => {
     const search = deferredQuery.trim().toLowerCase();
-    return students.filter((student) => {
+    const matches = students.filter((student) => {
       const matchesClass =
         selectedClassId === "all" ||
         (selectedClassId === "not_assigned" ? !student.class_id : student.class_id === selectedClassId);
       const matchesSearch =
-        !search || [student.student_name, student.id_number, student.dob, student.comment, student.class_name, student.validity].some((value) => value.toLowerCase().includes(search));
+        !search || [student.student_name, student.id_number, student.dob, student.comment, student.photo_ref, student.class_name, student.validity].some((value) => value.toLowerCase().includes(search));
       return matchesClass && matchesSearch;
     });
-  }, [deferredQuery, selectedClassId, students]);
+    return [...matches].sort((left, right) => {
+      if (sortBy === "updated_desc") {
+        const rightUpdated = Date.parse(right.updated_at || "") || 0;
+        const leftUpdated = Date.parse(left.updated_at || "") || 0;
+        if (rightUpdated !== leftUpdated) {
+          return rightUpdated - leftUpdated;
+        }
+      }
+      return left.student_name.localeCompare(right.student_name, undefined, { sensitivity: "base" });
+    });
+  }, [deferredQuery, selectedClassId, sortBy, students]);
 
   function updateForm(field: keyof StudentForm, value: string) {
     if (field === "student_name") {
@@ -208,6 +238,7 @@ export function StudentsUploadPage() {
         class_id: form.class_id,
         validity: form.validity,
         comment: form.comment,
+        photo_ref: form.photo_ref,
         photo: form.photo,
       });
       refresh();
@@ -252,6 +283,30 @@ export function StudentsUploadPage() {
       const message = error instanceof Error ? error.message : "Could not import the file.";
       setStatus(message);
       pushToast({ variant: "error", title: "Import failed", description: message });
+    }
+  }
+
+  async function syncPhotosFromFolder() {
+    if (!photoSyncFolder.trim()) {
+      setStatus("Enter the folder where the camera photos are stored.");
+      pushToast({ variant: "info", title: "Folder needed", description: "Paste the folder path that contains the student photos." });
+      return;
+    }
+    try {
+      const result = await api.syncStudentPhotos(photoSyncFolder.trim());
+      const message = `Photo sync updated ${result.updated}. ${result.not_found.length} not found. ${result.skipped_without_ref} without photo numbers. ${result.skipped_existing} already had images.`;
+      setStatus(message);
+      setIsPhotoSyncModalOpen(false);
+      refresh();
+      pushToast({
+        variant: result.errors.length || result.not_found.length ? "info" : "success",
+        title: "Photo sync complete",
+        description: `${result.updated} student image${result.updated === 1 ? "" : "s"} linked from the folder.`,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not sync photos.";
+      setStatus(message);
+      pushToast({ variant: "error", title: "Photo sync failed", description: message });
     }
   }
 
@@ -385,6 +440,10 @@ export function StudentsUploadPage() {
               <UploadCloud className="h-4 w-4" />
               Bulk CSV
             </Button>
+            <Button variant="outline" className="gap-2 rounded-lg" onClick={() => setIsPhotoSyncModalOpen(true)}>
+              <RefreshCw className="h-4 w-4" />
+              Resync images
+            </Button>
           </div>
         </div>
       </section>
@@ -396,9 +455,20 @@ export function StudentsUploadPage() {
               <CardTitle className="text-base font-semibold text-slate-950">All students</CardTitle>
               <p className="mt-1 text-sm text-slate-500">{filteredStudents.length} visible · {students.length} total records</p>
             </div>
-            <div className="relative w-full xl:max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <Input className="h-11 rounded-lg pl-10 text-sm" placeholder="Search name, ID, DOB, class, comment" value={query} onChange={(event) => setQuery(event.target.value)} />
+            <div className="flex w-full flex-col gap-3 xl:max-w-2xl xl:flex-row xl:items-center xl:justify-end">
+              <div className="relative w-full xl:max-w-sm">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Input className="h-11 rounded-lg pl-10 text-sm" placeholder="Search name, ID, DOB, class, comment" value={query} onChange={(event) => setQuery(event.target.value)} />
+              </div>
+              <select
+                className="control-select h-11 min-w-[220px] rounded-lg text-sm"
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value as "name_asc" | "updated_desc")}
+                aria-label="Sort students"
+              >
+                <option value="name_asc">Sort: Name A-Z</option>
+                <option value="updated_desc">Sort: Latest updated</option>
+              </select>
             </div>
           </div>
 
@@ -459,6 +529,7 @@ export function StudentsUploadPage() {
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">{student.class_name}</span>
                   </div>
                   <p className="mt-1 text-sm text-slate-600">{student.id_number || "No ID"} · {student.dob || "No DOB"}</p>
+                  <p className="mt-1 text-xs text-slate-500">Photo no: {student.photo_ref || "Not set"}</p>
                   <p className="mt-1 truncate text-xs text-slate-500">{student.comment || "No comment"}</p>
                 </button>
 
@@ -532,6 +603,10 @@ export function StudentsUploadPage() {
               <div className="space-y-2">
                 <Label htmlFor="id-number">ID number</Label>
                 <Input id="id-number" className="h-11 rounded-lg text-sm" value={form.id_number} onChange={(event) => updateForm("id_number", event.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="photo-ref">Photo number</Label>
+                <Input id="photo-ref" className="h-11 rounded-lg text-sm" placeholder="5297 or IMG_5297.JPG" value={form.photo_ref} onChange={(event) => updateForm("photo_ref", event.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="class">Class</Label>
@@ -612,8 +687,42 @@ export function StudentsUploadPage() {
               <p>`class`</p>
               <p>`validity`</p>
               <p>`image filename/path`</p>
+              <p>`photo number`</p>
               <p>`comment`</p>
             </div>
+          </div>
+        </div>
+      </ModalFrame>
+
+      <ModalFrame
+        open={isPhotoSyncModalOpen}
+        title="Resync camera images"
+        description="Paste the folder that contains the camera photos. IDCore will match each student's photo number, copy the file into uploads, and leave students with existing pictures untouched."
+        onClose={() => setIsPhotoSyncModalOpen(false)}
+      >
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="photo-sync-folder">Photo folder path</Label>
+            <Input
+              id="photo-sync-folder"
+              className="h-11 rounded-lg text-sm"
+              placeholder="C:\Users\XO\Desktop\RUSUNUNGUKO\student_id_cards_images"
+              value={photoSyncFolder}
+              onChange={(event) => setPhotoSyncFolder(event.target.value)}
+            />
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+            <p>Examples that will match photo number `5297`: `5297.JPG`, `IMG_5297.JPG`, or `IMG-5297.png`.</p>
+            <p className="mt-2">Only students without a saved picture are updated, so this is safe to run again after copying a new camera folder.</p>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" className="rounded-lg" onClick={() => setIsPhotoSyncModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button className="gap-2 rounded-lg" onClick={() => void syncPhotosFromFolder()}>
+              <RefreshCw className="h-4 w-4" />
+              Sync images
+            </Button>
           </div>
         </div>
       </ModalFrame>

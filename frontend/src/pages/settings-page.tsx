@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ImageUp, Plus, Save, Trash2 } from "lucide-react";
+import { Cloud, ImageUp, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,32 +7,69 @@ import { useAppToast } from "@/components/providers/toast-provider";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
-import type { ClassRecord } from "@/lib/types";
+import type { AppSettings, ClassRecord, CloudSyncStatus } from "@/lib/types";
 
 const DEFAULT_BASE_IMAGE = "templates/assets/rusununguko-reference.png";
+const LEGACY_BASE_IMAGE = localStorage.getItem("idCoreBaseImage") ?? DEFAULT_BASE_IMAGE;
+const DEFAULT_REPORT_BASE_IMAGE = "templates/assets/report-book-reference.png";
 
 export function SettingsPage() {
   const { pushToast } = useAppToast();
   const [classes, setClasses] = useState<ClassRecord[]>([]);
+  const [appSettings, setAppSettings] = useState<AppSettings>({ base_image: LEGACY_BASE_IMAGE, report_base_image: DEFAULT_REPORT_BASE_IMAGE, not_assigned_validity: "2026-2029" });
+  const [cloudSync, setCloudSync] = useState<CloudSyncStatus | null>(null);
   const [editingClass, setEditingClass] = useState<{ id?: string; name: string; validity: string; color: string }>({
     name: "",
     validity: "2026-2027",
     color: "#04733A",
   });
   const [backgroundFile, setBackgroundFile] = useState<File | null>(null);
-  const [activeBaseImage, setActiveBaseImage] = useState(() => localStorage.getItem("idCoreBaseImage") ?? DEFAULT_BASE_IMAGE);
+  const [basePreviewOverride, setBasePreviewOverride] = useState("");
   const [status, setStatus] = useState("");
+  const [syncingCloud, setSyncingCloud] = useState(false);
 
-  const sessionBasePreview = sessionStorage.getItem("idCoreBaseImagePreview");
-  const basePreviewUrl =
-    sessionBasePreview ??
-    (activeBaseImage.startsWith("blob:") || activeBaseImage.startsWith("data:") ? activeBaseImage : `${api.baseUrl}/${activeBaseImage}`);
-  const activeBaseImageName = activeBaseImage.split("/").slice(-1)[0] ?? activeBaseImage;
+  const basePreviewUrl = basePreviewOverride || `${api.baseUrl}/${appSettings.base_image}`;
+  const activeBaseImageName = appSettings.base_image.split("/").slice(-1)[0] ?? appSettings.base_image;
 
   function refresh() {
-    api
-      .listClasses()
-      .then(setClasses)
+    Promise.allSettled([api.listClasses(), api.getAppSettings(), api.getCloudSyncStatus()])
+      .then((results) => {
+        const classesResult = results[0];
+        const settingsResult = results[1];
+        const cloudResult = results[2];
+
+        if (classesResult.status !== "fulfilled") {
+          throw classesResult.reason;
+        }
+
+        const settings =
+          settingsResult.status === "fulfilled"
+            ? settingsResult.value
+            : { base_image: LEGACY_BASE_IMAGE, report_base_image: DEFAULT_REPORT_BASE_IMAGE, not_assigned_validity: "2026-2029" };
+        const cloudSyncStatus =
+          cloudResult.status === "fulfilled"
+            ? cloudResult.value
+            : {
+                provider: "supabase",
+                configured: false,
+                mode: "local-only",
+                status: "Sync status unavailable",
+                db_schema: "id_core",
+                bucket: "idcore-images",
+                last_sync_at: "",
+                last_attempt_at: "",
+                pending_students: 0,
+                pending_images: 0,
+                pending_deletions: 0,
+                interval_seconds: 180,
+                device_id: "",
+                detail: "The local system is still working normally. Cloud sync reporting becomes available once the backend sync endpoint is ready.",
+              };
+
+        setClasses(classesResult.value);
+        setAppSettings(settings);
+        setCloudSync(cloudSyncStatus);
+      })
       .catch((error) => {
         const message = error instanceof Error ? error.message : "Could not load class presets.";
         setStatus(message);
@@ -57,8 +94,13 @@ export function SettingsPage() {
       const result = await api.uploadBackground(backgroundFile);
       if (result.file_name) {
         localStorage.setItem("idCoreBaseImage", result.file_name);
-        sessionStorage.removeItem("idCoreBaseImagePreview");
-        setActiveBaseImage(result.file_name);
+        try {
+          const settings = await api.saveAppSettings({ base_image: result.file_name });
+          setAppSettings(settings);
+        } catch {
+          setAppSettings((current) => ({ ...current, base_image: result.file_name }));
+        }
+        setBasePreviewOverride("");
       }
       setStatus(`${result.message}: ${result.file_name}`);
       pushToast({ variant: "success", title: "Base image updated", description: `${result.file_name} is now active.` });
@@ -67,8 +109,7 @@ export function SettingsPage() {
       reader.onload = () => {
         const previewValue = typeof reader.result === "string" ? reader.result : "";
         if (previewValue) {
-          sessionStorage.setItem("idCoreBaseImagePreview", previewValue);
-          setActiveBaseImage(`${backgroundFile.name} (session preview)`);
+          setBasePreviewOverride(previewValue);
           setStatus(`${error instanceof Error ? error.message : "Upload failed."} Using the selected image locally for this browser session.`);
           pushToast({
             variant: "info",
@@ -100,6 +141,27 @@ export function SettingsPage() {
       const message = error instanceof Error ? error.message : "Could not save the class preset.";
       setStatus(message);
       pushToast({ variant: "error", title: "Save failed", description: message });
+    }
+  }
+
+  async function runCloudSyncNow() {
+    try {
+      setSyncingCloud(true);
+      const result = await api.runCloudSyncNow();
+      setCloudSync(result);
+      setStatus(result.detail || result.status);
+      pushToast({
+        variant: result.status.toLowerCase().includes("healthy") ? "success" : "info",
+        title: "Cloud sync finished",
+        description: result.detail || result.status,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not run cloud sync.";
+      setStatus(message);
+      pushToast({ variant: "error", title: "Cloud sync failed", description: message });
+    } finally {
+      setSyncingCloud(false);
+      refresh();
     }
   }
 
@@ -146,10 +208,50 @@ export function SettingsPage() {
           <CardContent className="p-4">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Not assigned</p>
             <p className="mt-2 text-lg font-semibold text-slate-950">{notAssignedCount}</p>
-            <p className="mt-1 text-xs text-slate-500">Students still waiting for class assignment.</p>
+            <p className="mt-1 text-xs text-slate-500">Default validity: {appSettings.not_assigned_validity || "Not set"}</p>
           </CardContent>
         </Card>
       </section>
+
+      <Card className="rounded-2xl border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <CardHeader className="p-4 pb-0">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-950">
+              <Cloud className="h-4 w-4 text-emerald-700" />
+              Cloud sync
+            </CardTitle>
+            <Button variant="outline" size="sm" className="gap-2 rounded-lg" onClick={() => void runCloudSyncNow()} disabled={syncingCloud}>
+              <RefreshCw className={`h-4 w-4 ${syncingCloud ? "animate-spin" : ""}`} />
+              {syncingCloud ? "Syncing..." : "Run sync now"}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="grid gap-3 p-4 md:grid-cols-4">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Provider</p>
+            <p className="mt-2 text-sm font-semibold text-slate-950">{cloudSync?.provider || "supabase"}</p>
+            <p className="mt-1 text-xs text-slate-500">{cloudSync?.status || "Waiting for sync setup"}</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Schema</p>
+            <p className="mt-2 text-sm font-semibold text-slate-950">{cloudSync?.db_schema || "id_core"}</p>
+            <p className="mt-1 text-xs text-slate-500">Bucket: {cloudSync?.bucket || "idcore-images"}</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Pending students</p>
+            <p className="mt-2 text-sm font-semibold text-slate-950">{cloudSync?.pending_students ?? 0}</p>
+            <p className="mt-1 text-xs text-slate-500">Images: {cloudSync?.pending_images ?? 0} · Deletions: {cloudSync?.pending_deletions ?? 0}</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Mode</p>
+            <p className="mt-2 text-sm font-semibold text-slate-950">{cloudSync?.mode || "local-only"}</p>
+            <p className="mt-1 text-xs text-slate-500">
+              {cloudSync?.last_sync_at ? `Last sync: ${cloudSync.last_sync_at}` : "No successful sync yet."} Every {cloudSync?.interval_seconds ?? 180}s.
+            </p>
+          </div>
+          <p className="md:col-span-4 text-sm text-slate-500">{cloudSync?.detail || "Local SQLite remains the operational source. Supabase background sync is the next stage."}</p>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 xl:grid-cols-[0.9fr,1.1fr]">
         <Card className="rounded-2xl border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">

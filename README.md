@@ -1,6 +1,6 @@
-# NovaID School Card Studio
+# IDCore Studio
 
-NovaID is a SaaS-grade school ID card generation platform built with a FastAPI backend and a React plus Tailwind frontend. It automates student data ingestion, photo matching, template-based compositing, and high-quality PNG exports.
+IDCore Studio is a school ID card generation platform built with a FastAPI backend and a React plus Tailwind frontend. It automates student data ingestion, photo matching, template-based compositing, and high-quality PNG exports.
 
 ## Stack
 
@@ -48,6 +48,11 @@ The frontend runs at `http://localhost:5173` and expects the backend URL from `V
 - Demo photos: `uploads/photos/demo/`
 - Sample generated ID: `outputs/sample/sample_stu_001.png`
 
+## Documentation
+
+- [Supabase Sync](docs/SUPABASE_SYNC.md)
+- [VPS Deployment Notes](docs/DEPLOY_VPS.md)
+
 ## Key Capabilities
 
 - Upload CSV or Excel student datasets
@@ -68,12 +73,40 @@ You can export an ID design from CorelDRAW as PDF and import it from the Templat
 - A starter template JSON is created automatically.
 - You then fine-tune dynamic fields like photo, name, ID number, and validity in the template editor.
 
-This supports the common workflow of designing the static card artwork in CorelDRAW and managing variable data rendering in NovaID.
+This supports the common workflow of designing the static card artwork in CorelDRAW and managing variable data rendering in IDCore Studio.
 
 Note: imported PDF elements are treated as a background image after conversion. Full layer-aware editing of native PDF objects inside the browser would be a significantly larger feature.
 
 ## Notes
 
 - PDF sheet export is scaffolded for future extension through `reportlab`, but not yet exposed in the UI.
-- Jobs are stored in memory for now to keep the project lightweight and future database-ready.
-- For production, move job state and file metadata into PostgreSQL or Redis-backed workers.
+- Student records and image metadata are stored in local SQLite for reliable offline work.
+- Supabase sync is optional and runs in the background whenever internet access is available.
+
+## Windows Desktop Build
+
+The project now includes a desktop launcher so the school can run IDCore Studio as a local Windows app without manually starting the backend and frontend.
+
+```powershell
+pip install -r requirements-desktop.txt
+cd frontend
+npm install
+npm run build
+cd ..
+python desktop\launcher.py
+```
+
+The launcher starts the FastAPI backend locally, serves the built frontend, opens the app in the browser automatically, and keeps a small local control window open. Runtime data is stored in a local writable folder instead of inside the bundled app files.
+
+For a one-click local launch during development on Windows:
+
+- double-click [desktop/launch_idcore_studio.vbs](desktop/launch_idcore_studio.vbs) for a hidden startup
+- or run [desktop/launch_idcore_studio.cmd](desktop/launch_idcore_studio.cmd) if you want the terminal visible
+
+To build the school-laptop release with cloud sync configured:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File desktop\build_windows.ps1 -CloudEnvFile C:\path\to\shared.env
+```
+
+Distribute `dist-desktop\IDCore-Studio-Windows.zip`, extract the complete folder on each trusted laptop, and run `IDCore Studio.exe`. Work is saved locally under `%LOCALAPPDATA%\IDCore Studio`; when internet is available, the app syncs with Supabase every three minutes. See [Supabase Sync](docs/SUPABASE_SYNC.md) for recovery, logs, and credential handling.

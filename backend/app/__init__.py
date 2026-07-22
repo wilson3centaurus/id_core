@@ -1,1 +1,1 @@
-"""NovaID backend application package."""
+"""IDCore Studio backend application package."""

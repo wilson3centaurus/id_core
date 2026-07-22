@@ -1,12 +1,18 @@
 import type {
+  AppSettings,
   ClassRecord,
+  CloudSyncStatus,
   CsvImportResult,
   DashboardStats,
   DataSourceItem,
   DuplicateCandidate,
   GeneratedFile,
   IdLayout,
+  ImageAssetRecord,
   JobStatus,
+  PhotoSyncResult,
+  ProcessedPhotoResponse,
+  ReportLayout,
   StudentDbRecord,
   StudentRecord,
   StudentWriteResponse,
@@ -36,6 +42,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   baseUrl: API_BASE,
+  getAppSettings: () => request<AppSettings>("/api/records/app-settings"),
+  saveAppSettings: (payload: { base_image?: string; report_base_image?: string; not_assigned_validity?: string }) =>
+    request<AppSettings>("/api/records/app-settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  getCloudSyncStatus: () => request<CloudSyncStatus>("/api/records/cloud-sync-status"),
+  runCloudSyncNow: () => request<CloudSyncStatus>("/api/records/cloud-sync/run", { method: "POST" }),
   getDashboardStats: () => request<DashboardStats>("/api/dashboard/stats"),
   listClasses: () => request<ClassRecord[]>("/api/records/classes"),
   saveClass: (payload: { id?: string; name: string; validity: string; color: string }) =>
@@ -46,6 +61,13 @@ export const api = {
     }),
   deleteClass: (classId: string) => request<{ status: string }>(`/api/records/classes/${classId}`, { method: "DELETE" }),
   listDbStudents: (classId?: string) => request<StudentDbRecord[]>(`/api/records/students${classId ? `?class_id=${encodeURIComponent(classId)}` : ""}`),
+  listImageAssets: () => request<ImageAssetRecord[]>("/api/records/images"),
+  assignImageToStudent: (imageId: string, studentId: string) =>
+    request<StudentDbRecord>(`/api/records/images/${encodeURIComponent(imageId)}/assign`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ student_id: studentId }),
+    }),
   deleteDbStudent: (studentId: string) => request<{ status: string }>(`/api/records/students/${studentId}`, { method: "DELETE" }),
   saveDbStudent: (payload: {
     id?: string;
@@ -55,6 +77,7 @@ export const api = {
     class_id?: string | null;
     validity?: string;
     comment?: string;
+    photo_ref?: string;
     photo?: File | null;
   }) => {
     const formData = new FormData();
@@ -64,6 +87,7 @@ export const api = {
     formData.append("class_id", payload.class_id ?? "");
     formData.append("validity", payload.validity ?? "");
     formData.append("comment", payload.comment ?? "");
+    formData.append("photo_ref", payload.photo_ref ?? "");
     if (payload.photo) {
       formData.append("photo", payload.photo);
     }
@@ -81,9 +105,22 @@ export const api = {
     formData.append("file", file);
     return request<CsvImportResult>("/api/records/students/import-csv", { method: "POST", body: formData });
   },
+  syncStudentPhotos: (folderPath: string) =>
+    request<PhotoSyncResult>("/api/records/students/sync-photos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ folder_path: folderPath }),
+    }),
   getIdLayout: () => request<IdLayout>("/api/records/layout"),
   saveIdLayout: (layout: IdLayout) =>
     request<IdLayout>("/api/records/layout", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(layout),
+    }),
+  getReportLayout: () => request<ReportLayout>("/api/records/report-layout"),
+  saveReportLayout: (layout: ReportLayout) =>
+    request<ReportLayout>("/api/records/report-layout", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(layout),
@@ -108,6 +145,11 @@ export const api = {
     const formData = new FormData();
     formData.append("file", file);
     return request<{ message: string; file_name: string }>("/api/uploads/background", { method: "POST", body: formData });
+  },
+  uploadReportPhotoCutout: async (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return request<ProcessedPhotoResponse>("/api/uploads/report-photo-cutout", { method: "POST", body: formData });
   },
   importTemplate: async (payload: { file: File; templateName: string; templateId?: string; schoolId?: string }) => {
     const formData = new FormData();

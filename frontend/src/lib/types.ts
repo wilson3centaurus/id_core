@@ -69,6 +69,29 @@ export type ClassRecord = {
   student_count: number;
 };
 
+export type AppSettings = {
+  base_image: string;
+  report_base_image: string;
+  not_assigned_validity: string;
+};
+
+export type CloudSyncStatus = {
+  provider: string;
+  configured: boolean;
+  mode: string;
+  status: string;
+  db_schema: string;
+  bucket: string;
+  last_sync_at: string;
+  last_attempt_at: string;
+  pending_students: number;
+  pending_images: number;
+  pending_deletions: number;
+  interval_seconds: number;
+  device_id: string;
+  detail: string;
+};
+
 export type StudentDbRecord = {
   id: string;
   student_name: string;
@@ -78,9 +101,28 @@ export type StudentDbRecord = {
   class_name: string;
   validity: string;
   comment: string;
+  photo_ref: string;
+  photo_asset_id: string | null;
   photo_url: string | null;
   created_at: string;
   updated_at: string;
+};
+
+export type ImageAssetRecord = {
+  id: string;
+  student_name: string;
+  class_name: string;
+  original_filename: string;
+  stored_filename: string;
+  version_number: number;
+  mime_type: string;
+  file_size: number;
+  width: number;
+  height: number;
+  assigned_student_id: string | null;
+  assigned_student_name: string;
+  photo_url: string | null;
+  created_at: string;
 };
 
 export type DuplicateCandidate = {
@@ -103,6 +145,21 @@ export type CsvImportResult = {
   errors: string[];
 };
 
+export type PhotoSyncMiss = {
+  id: string;
+  student_name: string;
+  photo_ref: string;
+  reason: string;
+};
+
+export type PhotoSyncResult = {
+  updated: number;
+  skipped_existing: number;
+  skipped_without_ref: number;
+  not_found: PhotoSyncMiss[];
+  errors: string[];
+};
+
 export type LayoutBox = {
   x: number;
   y: number;
@@ -118,12 +175,31 @@ export type LayoutPhotoBox = LayoutBox & {
   background_color: string;
 };
 
+export type ReportPhotoBox = LayoutPhotoBox & {
+  slant_left_x: number;
+  slant_left_y: number;
+  slant_right_x: number;
+  slant_right_y: number;
+  curve_points?: Array<{ x: number; y: number }>;
+};
+
 export type IdLayout = {
   photo: LayoutPhotoBox;
   name: LayoutBox;
   id_number: LayoutBox;
   dob: LayoutBox;
   validity: LayoutBox;
+};
+
+export type ReportLayout = {
+  photo: ReportPhotoBox;
+  name: LayoutBox;
+};
+
+export type ProcessedPhotoResponse = {
+  message: string;
+  photo_url: string;
+  file_name: string;
 };
 
 export type GeneratedFile = {

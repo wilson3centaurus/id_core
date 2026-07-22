@@ -4,35 +4,52 @@ import { Link } from "react-router-dom";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
-import type { ClassRecord, DashboardStats, GeneratedFile } from "@/lib/types";
+import type { AppSettings, ClassRecord, DashboardStats, GeneratedFile } from "@/lib/types";
 import { formatPercentage } from "@/lib/utils";
 
 type DashboardState = {
+  appSettings: AppSettings | null;
   stats: DashboardStats | null;
   outputs: GeneratedFile[];
   classes: ClassRecord[];
 };
 
-const quickActions = [
-  { to: "/students", label: "Manage students" },
-  { to: "/setup", label: "Open ID setup" },
-  { to: "/settings", label: "Edit settings" },
-];
+const DEFAULT_BASE_IMAGE = localStorage.getItem("idCoreBaseImage") ?? "templates/assets/rusununguko-reference.png";
+const DEFAULT_REPORT_BASE_IMAGE = "templates/assets/report-book-reference.png";
+
+
 
 export function DashboardOverviewPage() {
-  const [state, setState] = useState<DashboardState>({ stats: null, outputs: [], classes: [] });
+  const [state, setState] = useState<DashboardState>({ appSettings: null, stats: null, outputs: [], classes: [] });
 
   useEffect(() => {
-    Promise.all([api.getDashboardStats(), api.listOutputs(), api.listClasses()])
-      .then(([stats, outputs, classes]) => {
-        setState({ stats, outputs: outputs.slice(0, 6), classes });
+    Promise.allSettled([api.getDashboardStats(), api.listOutputs(), api.listClasses(), api.getAppSettings()])
+      .then((results) => {
+        const statsResult = results[0];
+        const outputsResult = results[1];
+        const classesResult = results[2];
+        const settingsResult = results[3];
+
+        if (statsResult.status !== "fulfilled" || outputsResult.status !== "fulfilled" || classesResult.status !== "fulfilled") {
+          throw new Error("Could not load dashboard data.");
+        }
+
+        setState({
+          appSettings:
+            settingsResult.status === "fulfilled"
+              ? settingsResult.value
+              : { base_image: DEFAULT_BASE_IMAGE, report_base_image: DEFAULT_REPORT_BASE_IMAGE, not_assigned_validity: "2026-2029" },
+          stats: statsResult.value,
+          outputs: outputsResult.value.slice(0, 6),
+          classes: classesResult.value,
+        });
       })
       .catch(console.error);
   }, []);
 
   const classPresets = useMemo(() => state.classes.filter((classItem) => classItem.id !== "not_assigned"), [state.classes]);
   const readiness = state.stats?.total_students ? (state.stats.students_with_photos / state.stats.total_students) * 100 : 0;
-  const activeBaseImage = localStorage.getItem("idCoreBaseImage") ?? "templates/assets/rusununguko-reference.png";
+  const activeBaseImage = state.appSettings?.base_image ?? DEFAULT_BASE_IMAGE;
   const activeBaseImageName = activeBaseImage.split("/").slice(-1)[0] ?? activeBaseImage;
 
   const topMetrics = [
@@ -80,18 +97,7 @@ export function DashboardOverviewPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {quickActions.map((action) => (
-              <Link
-                key={action.to}
-                to={action.to}
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:border-emerald-700 hover:text-emerald-800"
-              >
-                {action.label}
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            ))}
-          </div>
+
         </div>
       </section>
 
@@ -168,34 +174,7 @@ export function DashboardOverviewPage() {
         </Card>
       </section>
 
-      <Card className="rounded-2xl border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-        <CardHeader className="p-4 pb-0">
-          <CardTitle className="text-base font-semibold text-slate-950">Recent PNG exports</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-2 p-4 md:grid-cols-2 xl:grid-cols-3">
-          {state.outputs.length ? (
-            state.outputs.map((output) => (
-              <a
-                key={output.url}
-                href={`${api.baseUrl}${output.url}`}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-xl border border-slate-200 bg-white p-4 text-sm transition hover:border-emerald-700"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-slate-900">{output.student_name || output.name}</p>
-                    <p className="mt-1 truncate text-xs text-slate-500">{output.student_id || output.name}</p>
-                  </div>
-                  <FolderKanban className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                </div>
-              </a>
-            ))
-          ) : (
-            <p className="rounded-xl border border-dashed border-slate-200 p-5 text-sm text-slate-500">No PNG exports yet.</p>
-          )}
-        </CardContent>
-      </Card>
+
     </div>
   );
 }

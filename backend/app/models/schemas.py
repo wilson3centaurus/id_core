@@ -89,6 +89,35 @@ class ClassPayload(BaseModel):
     color: str = "#04733A"
 
 
+class AppSettings(BaseModel):
+    base_image: str = "templates/assets/rusununguko-reference.png"
+    report_base_image: str = "templates/assets/report-book-reference.png"
+    not_assigned_validity: str = ""
+
+
+class AppSettingsPayload(BaseModel):
+    base_image: str | None = None
+    report_base_image: str | None = None
+    not_assigned_validity: str | None = None
+
+
+class CloudSyncStatus(BaseModel):
+    provider: str = "supabase"
+    configured: bool = False
+    mode: str = "local-only"
+    status: str = "Not configured"
+    db_schema: str = "id_core"
+    bucket: str = "idcore-images"
+    last_sync_at: str = ""
+    last_attempt_at: str = ""
+    pending_students: int = 0
+    pending_images: int = 0
+    pending_deletions: int = 0
+    interval_seconds: int = 180
+    device_id: str = ""
+    detail: str = ""
+
+
 class StudentDbRecord(BaseModel):
     id: str
     student_name: str = ""
@@ -98,9 +127,33 @@ class StudentDbRecord(BaseModel):
     class_name: str = "Not assigned"
     validity: str = ""
     comment: str = ""
+    photo_ref: str = ""
+    photo_asset_id: str | None = None
     photo_url: str | None = None
     created_at: str = ""
     updated_at: str = ""
+
+
+class ImageAssetRecord(BaseModel):
+    id: str
+    student_name: str = ""
+    class_name: str = ""
+    original_filename: str = ""
+    stored_filename: str = ""
+    version_number: int = 1
+    mime_type: str = "image/jpeg"
+    file_size: int = 0
+    width: int = 0
+    height: int = 0
+    assigned_student_id: str | None = None
+    assigned_student_name: str = ""
+    photo_url: str | None = None
+    created_at: str = ""
+    updated_at: str = ""
+
+
+class ImageAssignmentPayload(BaseModel):
+    student_id: str
 
 
 class DuplicateCandidate(BaseModel):
@@ -123,6 +176,25 @@ class CsvImportResult(BaseModel):
     errors: list[str] = Field(default_factory=list)
 
 
+class PhotoSyncPayload(BaseModel):
+    folder_path: str
+
+
+class PhotoSyncMiss(BaseModel):
+    id: str
+    student_name: str
+    photo_ref: str
+    reason: str
+
+
+class PhotoSyncResult(BaseModel):
+    updated: int = 0
+    skipped_existing: int = 0
+    skipped_without_ref: int = 0
+    not_found: list[PhotoSyncMiss] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
+
+
 class LayoutBox(BaseModel):
     x: float
     y: float
@@ -138,12 +210,41 @@ class LayoutPhotoBox(LayoutBox):
     background_color: str = "#F8FAFC"
 
 
+class ReportPhotoBox(LayoutPhotoBox):
+    slant_left_x: float = 14
+    slant_left_y: float = 100
+    slant_right_x: float = 100
+    slant_right_y: float = 86
+    curve_points: list[dict[str, float]] = Field(
+        default_factory=lambda: [
+            {"x": 0, "y": 96},
+            {"x": 16, "y": 95},
+            {"x": 33, "y": 93},
+            {"x": 50, "y": 89},
+            {"x": 67, "y": 84},
+            {"x": 84, "y": 79},
+            {"x": 100, "y": 74},
+        ]
+    )
+
+
 class IdLayout(BaseModel):
     photo: LayoutPhotoBox
     name: LayoutBox
     id_number: LayoutBox
     dob: LayoutBox
     validity: LayoutBox
+
+
+class ReportLayout(BaseModel):
+    photo: ReportPhotoBox
+    name: LayoutBox
+
+
+class ProcessedPhotoResponse(BaseModel):
+    message: str
+    photo_url: str
+    file_name: str
 
 
 class GenerationRequest(BaseModel):

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Home, IdCard, PanelLeftClose, PanelLeftOpen, Settings2, UsersRound } from "lucide-react";
+import { BookOpenText, Heart, Home, IdCard, Images, PanelLeftClose, PanelLeftOpen, Settings2, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 
@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { to: "/", label: "Dashboard", icon: Home },
   { to: "/setup", label: "ID Setup Engine", icon: IdCard },
+  { to: "/reports", label: "Report Book", icon: BookOpenText },
   { to: "/students", label: "Students", icon: UsersRound },
+  { to: "/images", label: "Images", icon: Images },
   { to: "/settings", label: "Settings", icon: Settings2 },
 ];
 
@@ -34,8 +36,8 @@ export function AppShell() {
         >
           <div className="mb-5 flex items-start justify-between gap-2">
             <div className={cn("min-w-0", collapsed && "hidden")}>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-emerald-700">NovaID</p>
-              <h1 className="font-display text-[24px] font-semibold tracking-tight text-slate-950">ID Core</h1>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-emerald-700">IDCore</p>
+              <h1 className="font-display text-[24px] font-semibold tracking-tight text-slate-950">IDCore Studio</h1>
               <p className="mt-1 text-xs text-slate-500">School card operations</p>
             </div>
             <div className={cn("flex w-full justify-end", !collapsed && "pt-1")}>
@@ -75,7 +77,7 @@ export function AppShell() {
           ) : null}
         </aside>
 
-        <main className="min-w-0 flex-1">
+        <main className="flex min-w-0 flex-1 flex-col">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
@@ -83,11 +85,22 @@ export function AppShell() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              className="min-h-[calc(100vh-1.5rem)]"
+              className="min-h-[calc(100vh-5rem)] flex-1"
             >
               <Outlet />
             </motion.div>
           </AnimatePresence>
+          <footer className="mt-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div className="flex flex-wrap items-center justify-center gap-2 text-center font-medium">
+              <span>Courtesy of Robokorda Africa</span>
+              <span className="text-slate-300">|</span>
+              <span className="inline-flex items-center gap-1.5">
+                made with
+                <Heart className="h-3.5 w-3.5 fill-emerald-600 text-emerald-600" />
+                Rusununguko ZIMFEP High School
+              </span>
+            </div>
+          </footer>
         </main>
       </div>
     </div>

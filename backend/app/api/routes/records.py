@@ -3,18 +3,51 @@ from __future__ import annotations
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from app.models.schemas import (
+    AppSettings,
+    AppSettingsPayload,
     ClassPayload,
     ClassRecord,
+    CloudSyncStatus,
     CsvImportResult,
     DuplicateCandidate,
     IdLayout,
+    ImageAssetRecord,
+    ImageAssignmentPayload,
+    PhotoSyncPayload,
+    PhotoSyncResult,
+    ReportLayout,
     StudentDbRecord,
     StudentWriteResponse,
 )
 from app.services.local_db import local_db_service
+from app.services.supabase_sync import supabase_sync_service
 
 
 router = APIRouter(prefix="/records", tags=["records"])
+
+
+@router.get("/app-settings", response_model=AppSettings)
+def get_app_settings() -> AppSettings:
+    return local_db_service.get_app_settings()
+
+
+@router.put("/app-settings", response_model=AppSettings)
+def save_app_settings(payload: AppSettingsPayload) -> AppSettings:
+    return local_db_service.save_app_settings(
+        base_image=payload.base_image,
+        report_base_image=payload.report_base_image,
+        not_assigned_validity=payload.not_assigned_validity,
+    )
+
+
+@router.get("/cloud-sync-status", response_model=CloudSyncStatus)
+def get_cloud_sync_status() -> CloudSyncStatus:
+    return local_db_service.get_cloud_sync_status()
+
+
+@router.post("/cloud-sync/run", response_model=CloudSyncStatus)
+def run_cloud_sync_now() -> CloudSyncStatus:
+    return supabase_sync_service.run_sync_now()
 
 
 @router.get("/classes", response_model=list[ClassRecord])
@@ -47,6 +80,19 @@ def list_students(class_id: str | None = None) -> list[StudentDbRecord]:
     return local_db_service.list_students(class_id)
 
 
+@router.get("/images", response_model=list[ImageAssetRecord])
+def list_image_assets() -> list[ImageAssetRecord]:
+    return local_db_service.list_image_assets()
+
+
+@router.post("/images/{image_id}/assign", response_model=StudentDbRecord)
+def assign_image_to_student(image_id: str, payload: ImageAssignmentPayload) -> StudentDbRecord:
+    try:
+        return local_db_service.assign_image_to_student(image_id, payload)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Image or student not found") from exc
+
+
 @router.post("/students", response_model=StudentWriteResponse)
 async def create_student(
     student_name: str = Form(default=""),
@@ -55,6 +101,7 @@ async def create_student(
     class_id: str | None = Form(default=None),
     validity: str = Form(default=""),
     comment: str = Form(default=""),
+    photo_ref: str = Form(default=""),
     photo: UploadFile | None = File(default=None),
 ) -> StudentWriteResponse:
     student, duplicate_candidates = await local_db_service.save_student(
@@ -64,6 +111,7 @@ async def create_student(
         class_id=class_id,
         validity=validity,
         comment=comment,
+        photo_ref=photo_ref,
         photo=photo,
     )
     return StudentWriteResponse(student=student, duplicate_candidates=duplicate_candidates)
@@ -78,6 +126,7 @@ async def update_student(
     class_id: str | None = Form(default=None),
     validity: str = Form(default=""),
     comment: str = Form(default=""),
+    photo_ref: str = Form(default=""),
     photo: UploadFile | None = File(default=None),
 ) -> StudentWriteResponse:
     try:
@@ -89,6 +138,7 @@ async def update_student(
             class_id=class_id,
             validity=validity,
             comment=comment,
+            photo_ref=photo_ref,
             photo=photo,
         )
     except KeyError as exc:
@@ -112,6 +162,11 @@ async def import_students_csv(file: UploadFile = File(...)) -> CsvImportResult:
     return await local_db_service.import_csv(file)
 
 
+@router.post("/students/sync-photos", response_model=PhotoSyncResult)
+def sync_student_photos(payload: PhotoSyncPayload) -> PhotoSyncResult:
+    return local_db_service.sync_photos_from_folder(payload.folder_path)
+
+
 @router.get("/layout", response_model=IdLayout)
 def get_layout() -> IdLayout:
     return local_db_service.get_layout()
@@ -120,3 +175,13 @@ def get_layout() -> IdLayout:
 @router.put("/layout", response_model=IdLayout)
 def save_layout(layout: IdLayout) -> IdLayout:
     return local_db_service.save_layout(layout)
+
+
+@router.get("/report-layout", response_model=ReportLayout)
+def get_report_layout() -> ReportLayout:
+    return local_db_service.get_report_layout()
+
+
+@router.put("/report-layout", response_model=ReportLayout)
+def save_report_layout(layout: ReportLayout) -> ReportLayout:
+    return local_db_service.save_report_layout(layout)

@@ -208,6 +208,19 @@
     box-shadow: 0 16px 40px rgba(15, 23, 42, 0.14);
   }
 
+  .report-book-preview {
+    position: relative;
+    container-type: inline-size;
+    aspect-ratio: 3257 / 2301;
+    width: min(100%, 1200px);
+    overflow: hidden;
+    border-radius: 4px;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.14);
+  }
+
   .id-photo-slot {
     position: absolute;
     left: 10.476%;
@@ -256,6 +269,51 @@
     background: transparent;
   }
 
+  .report-layout-photo-box {
+    position: absolute;
+    overflow: visible;
+    padding: 0;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    appearance: none;
+    border-radius: 0;
+    border: 1px dashed rgba(4, 115, 58, 0.55);
+    background: transparent !important;
+    box-shadow: none;
+  }
+
+  .report-photo-clip-shell {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: transparent !important;
+  }
+
+  .report-layout-photo-box .report-photo-clip-shell img {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background: transparent !important;
+    object-fit: contain;
+  }
+
+  .report-layout-photo-box .report-photo-clip-shell span {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 0;
+    border-radius: 0;
+    background: transparent !important;
+  }
+
   .layout-photo-fill {
     position: absolute;
     inset: 0;
@@ -289,6 +347,13 @@
     white-space: nowrap;
   }
 
+  .report-layout-text-box {
+    color: #2a2a2a;
+    font-family: Georgia, "Times New Roman", serif;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
   .layout-validity {
     color: #04733a;
     font-style: italic;
@@ -298,6 +363,62 @@
     border-color: #0f766e;
     background: rgba(236, 253, 245, 0.55);
     box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+  }
+
+  .report-layout-photo-selected {
+    border: 1px dashed #0f766e;
+    border-radius: 0;
+    background: transparent !important;
+    box-shadow: none;
+  }
+
+  .layout-resize-handle {
+    position: absolute;
+    z-index: 3;
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 2px solid #0f766e;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+  }
+
+  .layout-resize-nw {
+    left: -6px;
+    top: -6px;
+    cursor: nwse-resize;
+  }
+
+  .layout-resize-ne {
+    right: -6px;
+    top: -6px;
+    cursor: nesw-resize;
+  }
+
+  .layout-resize-sw {
+    left: -6px;
+    bottom: -6px;
+    cursor: nesw-resize;
+  }
+
+  .layout-resize-se {
+    right: -6px;
+    bottom: -6px;
+    cursor: nwse-resize;
+  }
+
+  .layout-slant-handle {
+    position: absolute;
+    z-index: 4;
+    width: 14px;
+    height: 14px;
+    margin-left: -7px;
+    margin-top: -7px;
+    border-radius: 9999px;
+    background: #facc15;
+    border: 2px solid #0f766e;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+    cursor: grab;
   }
 
   .id-value {

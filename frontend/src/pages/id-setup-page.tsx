@@ -9,10 +9,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
 import { buildStudentPngFilename, CARD_HEIGHT, CARD_WIDTH, downloadStudentIdCard } from "@/lib/id-card";
-import type { IdLayout, LayoutBox, StudentDbRecord } from "@/lib/types";
+import type { AppSettings, IdLayout, LayoutBox, StudentDbRecord } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const DEFAULT_BASE_TEMPLATE_PATH = "templates/assets/rusununguko-reference.png";
+const LEGACY_BASE_IMAGE = localStorage.getItem("idCoreBaseImage") ?? DEFAULT_BASE_TEMPLATE_PATH;
+const DEFAULT_REPORT_BASE_TEMPLATE_PATH = "templates/assets/report-book-reference.png";
 
 const FIELD_LABELS: Record<LayoutKey, string> = {
   photo: "Photo",
@@ -61,6 +63,7 @@ export function IdSetupPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { pushToast } = useAppToast();
   const [students, setStudents] = useState<StudentDbRecord[]>([]);
+  const [appSettings, setAppSettings] = useState<AppSettings>({ base_image: LEGACY_BASE_IMAGE, report_base_image: DEFAULT_REPORT_BASE_TEMPLATE_PATH, not_assigned_validity: "2026-2029" });
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const [layout, setLayout] = useState<IdLayout | null>(null);
   const [selectedBox, setSelectedBox] = useState<LayoutKey>("photo");
@@ -70,17 +73,30 @@ export function IdSetupPage() {
   const previewRef = useRef<HTMLDivElement>(null);
 
   const requestedStudentId = searchParams.get("student");
-  const baseTemplatePath = localStorage.getItem("idCoreBaseImage") ?? DEFAULT_BASE_TEMPLATE_PATH;
-  const sessionBasePreview = sessionStorage.getItem("idCoreBaseImagePreview");
-  const baseTemplateUrl =
-    sessionBasePreview ??
-    (baseTemplatePath.startsWith("blob:") || baseTemplatePath.startsWith("data:") ? baseTemplatePath : `${api.baseUrl}/${baseTemplatePath}`);
+  const baseTemplatePath = appSettings.base_image || DEFAULT_BASE_TEMPLATE_PATH;
+  const baseTemplateUrl = `${api.baseUrl}/${baseTemplatePath}`;
 
   useEffect(() => {
-    Promise.all([api.listDbStudents(), api.getIdLayout()])
-      .then(([studentList, savedLayout]) => {
+    Promise.allSettled([api.listDbStudents(), api.getIdLayout(), api.getAppSettings()])
+      .then((results) => {
+        const studentsResult = results[0];
+        const layoutResult = results[1];
+        const settingsResult = results[2];
+
+        if (studentsResult.status !== "fulfilled" || layoutResult.status !== "fulfilled") {
+          throw new Error("Could not load setup data.");
+        }
+
+        const studentList = studentsResult.value;
+        const savedLayout = layoutResult.value;
+        const settings =
+          settingsResult.status === "fulfilled"
+            ? settingsResult.value
+            : { base_image: LEGACY_BASE_IMAGE, report_base_image: DEFAULT_REPORT_BASE_TEMPLATE_PATH, not_assigned_validity: "2026-2029" };
+
         setStudents(studentList);
         setLayout(savedLayout);
+        setAppSettings(settings);
         const preferredStudent = requestedStudentId && studentList.some((student) => student.id === requestedStudentId) ? requestedStudentId : studentList[0]?.id ?? "";
         setSelectedStudentId(preferredStudent);
       })
