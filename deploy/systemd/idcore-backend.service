@@ -7,7 +7,8 @@ Type=simple
 User=idcore
 Group=www-data
 WorkingDirectory=/opt/idcore/backend
-Environment=FRONTEND_ORIGIN=http://idcore.178.238.227.229.sslip.io
+EnvironmentFile=-/opt/idcore/.env
+Environment=FRONTEND_ORIGIN=https://idcore.178.238.227.229.sslip.io
 ExecStart=/opt/idcore/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8100
 Restart=always
 RestartSec=5

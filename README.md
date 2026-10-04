@@ -110,3 +110,7 @@ powershell -ExecutionPolicy Bypass -File desktop\build_windows.ps1 -CloudEnvFile
 ```
 
 Distribute `dist-desktop\IDCore-Studio-Windows.zip`, extract the complete folder on each trusted laptop, and run `IDCore Studio.exe`. Work is saved locally under `%LOCALAPPDATA%\IDCore Studio`; when internet is available, the app syncs with Supabase every three minutes. See [Supabase Sync](docs/SUPABASE_SYNC.md) for recovery, logs, and credential handling.
+
+The release also includes `IDCore Live.vbs`. Double-click it to open the shared hosted workspace in a clean Edge or Chrome application window. The separate `IDCore-Live-Windows.zip` is for computers that only need the hosted system. Run `Install IDCore Live.vbs` once to add the live application to the Windows Desktop and Start Menu.
+
+Local and hosted workspaces open directly without a username or password prompt.

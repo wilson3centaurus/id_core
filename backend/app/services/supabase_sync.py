@@ -4,6 +4,7 @@ import json
 import logging
 import mimetypes
 import os
+import ssl
 import threading
 import time
 from logging.handlers import RotatingFileHandler
@@ -11,8 +12,10 @@ from pathlib import Path
 from typing import Any
 from urllib import error, parse, request
 
+import certifi
+
 from app.core.config import settings
-from app.core.paths import BUNDLE_ROOT, PROJECT_DIR, TEMPLATE_ASSETS_DIR, UPLOADS_PHOTOS_LIBRARY_DIR
+from app.core.paths import BUNDLE_ROOT, PROJECT_DIR, TEMPLATE_ASSETS_DIR, UPLOADS_PHOTOS_LIBRARY_DIR, UPLOADS_SPORTS_DIR
 from app.models.schemas import CloudSyncStatus
 from app.services.local_db import local_db_service, now_iso
 
@@ -23,6 +26,9 @@ class SupabaseSyncService:
         self._thread: threading.Thread | None = None
         self._stop_event = threading.Event()
         self._lock = threading.Lock()
+        self._sports_timer_lock = threading.Lock()
+        self._sports_timer: threading.Timer | None = None
+        self._ssl_context = ssl.create_default_context(cafile=certifi.where())
         self._logger = self._configure_logger()
 
     def _configure_logger(self) -> logging.Logger:
@@ -53,6 +59,40 @@ class SupabaseSyncService:
 
     def stop_background_worker(self) -> None:
         self._stop_event.set()
+        with self._sports_timer_lock:
+            if self._sports_timer:
+                self._sports_timer.cancel()
+                self._sports_timer = None
+
+    def schedule_sports_draft_push(self) -> None:
+        if not self.is_configured() or not self.is_runtime_enabled():
+            return
+        with self._sports_timer_lock:
+            if self._sports_timer:
+                self._sports_timer.cancel()
+            self._sports_timer = threading.Timer(0.8, self._push_sports_draft_safely)
+            self._sports_timer.daemon = True
+            self._sports_timer.start()
+
+    def schedule_sports_photo_upload(self, photo_path: Path) -> None:
+        if not self.is_configured() or not self.is_runtime_enabled():
+            return
+        worker = threading.Thread(target=self._upload_sports_photo_safely, args=(photo_path,), daemon=True)
+        worker.start()
+
+    def _push_sports_draft_safely(self) -> None:
+        try:
+            with self._lock:
+                self._push_sports_draft()
+        except Exception:
+            self._logger.exception("Immediate sports-sheet cloud save failed")
+
+    def _upload_sports_photo_safely(self, photo_path: Path) -> None:
+        try:
+            with self._lock:
+                self._upload_sports_photo(photo_path)
+        except Exception:
+            self._logger.exception("Sports photo cloud upload failed: %s", photo_path)
 
     def run_sync_now(self) -> CloudSyncStatus:
         with self._lock:
@@ -139,6 +179,9 @@ class SupabaseSyncService:
         if full_sync or not last_sync_at or app_settings[0]["updated_at"] > last_sync_at:
             self._upload_setting_assets(app_settings[0])
             self._upsert_rows("app_settings", app_settings)
+        sports_draft = local_db_service.get_sports_sheet_draft()
+        if sports_draft.get("players") and (full_sync or not last_sync_at or str(sports_draft.get("saved_at") or "") > last_sync_at):
+            self._push_sports_draft(sports_draft)
         return full_sync
 
     def _iso_to_epoch(self, value: str) -> float:
@@ -158,6 +201,7 @@ class SupabaseSyncService:
             self._apply_remote_settings(remote_settings[0])
         elif not local_db_service.get_setting("app_settings_updated_at", ""):
             local_db_service.set_setting("app_settings_updated_at", now_iso())
+        self._pull_sports_draft()
 
     def _pull_remote_tombstones(self) -> None:
         self._apply_remote_tombstones(self._fetch_rows("sync_tombstones"))
@@ -213,6 +257,68 @@ class SupabaseSyncService:
             body=photo_path.read_bytes(),
             allow_status={200, 201},
         )
+
+    def _upload_sports_photo(self, photo_path: Path) -> None:
+        if not photo_path.exists():
+            return
+        mime_type = mimetypes.guess_type(photo_path.name)[0] or "image/jpeg"
+        object_key = f"sports/{photo_path.name}"
+        self._request_bytes(
+            "POST",
+            f"/storage/v1/object/{settings.supabase_images_bucket}/{parse.quote(object_key, safe='/')}",
+            headers={**self._auth_headers(), "x-upsert": "true", "content-type": mime_type},
+            body=photo_path.read_bytes(),
+            allow_status={200, 201},
+        )
+
+    def _push_sports_draft(self, draft: dict[str, Any] | None = None) -> None:
+        value = draft or local_db_service.get_sports_sheet_draft()
+        if not value.get("players"):
+            return
+        self._upsert_rows(
+            "sports_sheet_documents",
+            [
+                {
+                    "id": "sports-default",
+                    "draft": value,
+                    "source_device_id": local_db_service.get_setting("cloud_sync_device_id", ""),
+                    "updated_at": str(value.get("saved_at") or now_iso()),
+                }
+            ],
+        )
+
+    def _pull_sports_draft(self) -> None:
+        rows = self._fetch_rows("sports_sheet_documents")
+        if not rows:
+            return
+        remote = rows[0]
+        remote_draft = remote.get("draft") or {}
+        if not isinstance(remote_draft, dict) or not remote_draft.get("players"):
+            return
+        local = local_db_service.get_sports_sheet_draft()
+        if str(remote_draft.get("saved_at") or remote.get("updated_at") or "") <= str(local.get("saved_at") or ""):
+            return
+        local_db_service.save_sports_sheet_draft(remote_draft)
+        self._download_sports_photos(remote_draft)
+
+    def _download_sports_photos(self, draft: dict[str, Any]) -> None:
+        UPLOADS_SPORTS_DIR.mkdir(parents=True, exist_ok=True)
+        for player in draft.get("players") or []:
+            for key in ("photoUrl", "originalPhotoUrl"):
+                source = str(player.get(key) or "")
+                if "/uploads/sports/" not in source:
+                    continue
+                filename = Path(source).name
+                target = UPLOADS_SPORTS_DIR / filename
+                if target.exists():
+                    continue
+                payload = self._request_bytes(
+                    "GET",
+                    f"/storage/v1/object/{settings.supabase_images_bucket}/{parse.quote(f'sports/{filename}', safe='/')}",
+                    headers=self._auth_headers(),
+                    allow_status={200},
+                )
+                target.write_bytes(payload)
 
     def _upsert_rows(self, table: str, rows: list[dict[str, Any]]) -> None:
         if not rows:
@@ -294,9 +400,56 @@ class SupabaseSyncService:
             for row in rows:
                 if self._is_tombstoned("classes", row["id"], str(row.get("updated_at") or "")):
                     continue
-                existing = connection.execute("SELECT updated_at FROM classes WHERE id = ?", (row["id"],)).fetchone()
+                existing = connection.execute("SELECT * FROM classes WHERE id = ?", (row["id"],)).fetchone()
                 if existing and str(existing["updated_at"] or "") >= str(row.get("updated_at") or ""):
                     continue
+
+                same_name = connection.execute(
+                    "SELECT * FROM classes WHERE name = ? AND id <> ?",
+                    (row.get("name", ""), row["id"]),
+                ).fetchone()
+                if same_name:
+                    remote_updated_at = str(row.get("updated_at") or "")
+                    local_updated_at = str(same_name["updated_at"] or "")
+                    if local_updated_at > remote_updated_at:
+                        row = {
+                            **row,
+                            "validity": same_name["validity"],
+                            "color": same_name["color"],
+                            "updated_at": local_updated_at,
+                        }
+
+                    temporary_name = f"{same_name['name']} (merging {same_name['id']})"
+                    connection.execute(
+                        "UPDATE classes SET name = ? WHERE id = ?",
+                        (temporary_name, same_name["id"]),
+                    )
+                    connection.execute(
+                        """
+                        INSERT INTO classes (id, name, validity, color, created_at, updated_at)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        ON CONFLICT(id) DO UPDATE SET
+                            name = excluded.name,
+                            validity = excluded.validity,
+                            color = excluded.color,
+                            updated_at = excluded.updated_at
+                        """,
+                        (
+                            row["id"],
+                            row.get("name", ""),
+                            row.get("validity", ""),
+                            row.get("color", "#04733A"),
+                            row.get("created_at", now_iso()),
+                            row.get("updated_at", row.get("created_at", now_iso())),
+                        ),
+                    )
+                    connection.execute(
+                        "UPDATE students SET class_id = ? WHERE class_id = ?",
+                        (row["id"], same_name["id"]),
+                    )
+                    connection.execute("DELETE FROM classes WHERE id = ?", (same_name["id"],))
+                    continue
+
                 connection.execute(
                     """
                     INSERT INTO classes (id, name, validity, color, created_at, updated_at)
@@ -558,7 +711,7 @@ class SupabaseSyncService:
         url = f"{settings.supabase_url.rstrip('/')}{path}"
         req = request.Request(url, data=body, headers=headers, method=method)
         try:
-            with request.urlopen(req, timeout=30) as response:
+            with request.urlopen(req, timeout=30, context=self._ssl_context) as response:
                 raw = response.read()
                 if response.status not in allow_status:
                     raise RuntimeError(f"Supabase request failed with status {response.status} for {path}")

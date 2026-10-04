@@ -13,6 +13,7 @@ outputs/archives/
 uploads/students/
 uploads/photos/
 uploads/templates/
+uploads/portraits/
 data/
 frontend/.env.production
 frontend/*.tsbuildinfo

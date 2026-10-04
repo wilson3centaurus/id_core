@@ -49,6 +49,51 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     }),
+  getSportsSheetDraft: <T>() => request<T>("/api/records/sports-sheet-draft"),
+  saveSportsSheetDraft: <T>(payload: T) =>
+    request<T>("/api/records/sports-sheet-draft", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  getSportsCollaboration: <T>(workspaceId = "sports-default") =>
+    request<T>(`/api/records/sports-collaboration?workspace_id=${encodeURIComponent(workspaceId)}`),
+  acquireSportsFieldLock: <T>(payload: { workspace_id?: string; row_id: string; field: string; owner_id: string; owner_name: string }) =>
+    request<T>("/api/records/sports-collaboration/locks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  releaseSportsFieldLock: (payload: { workspace_id?: string; row_id: string; field: string; owner_id: string; owner_name: string }) =>
+    request<{ status: string }>("/api/records/sports-collaboration/locks/release", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  saveSportsField: <T>(payload: { workspace_id?: string; row_id: string; field: string; owner_id: string; owner_name: string; value: unknown }) =>
+    request<T>("/api/records/sports-collaboration/field", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  addSportsRows: <T>(payload: { workspace_id?: string; owner_id: string; owner_name: string; count: number }) =>
+    request<T>("/api/records/sports-collaboration/rows", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  deleteSportsRow: <T>(payload: { workspace_id?: string; owner_id: string; row_id: string }) =>
+    request<T>("/api/records/sports-collaboration/rows", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  saveSportsMeta: <T>(payload: { workspace_id?: string; owner_id: string; owner_name: string; layout?: unknown; settings?: unknown; default_club?: string }) =>
+    request<T>("/api/records/sports-collaboration/meta", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
   getCloudSyncStatus: () => request<CloudSyncStatus>("/api/records/cloud-sync-status"),
   runCloudSyncNow: () => request<CloudSyncStatus>("/api/records/cloud-sync/run", { method: "POST" }),
   getDashboardStats: () => request<DashboardStats>("/api/dashboard/stats"),
@@ -150,6 +195,11 @@ export const api = {
     const formData = new FormData();
     formData.append("file", file);
     return request<ProcessedPhotoResponse>("/api/uploads/report-photo-cutout", { method: "POST", body: formData });
+  },
+  uploadSportsPhoto: async (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return request<ProcessedPhotoResponse>("/api/uploads/sports-photo", { method: "POST", body: formData });
   },
   importTemplate: async (payload: { file: File; templateName: string; templateId?: string; schoolId?: string }) => {
     const formData = new FormData();

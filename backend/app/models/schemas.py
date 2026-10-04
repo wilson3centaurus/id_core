@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -99,6 +99,63 @@ class AppSettingsPayload(BaseModel):
     base_image: str | None = None
     report_base_image: str | None = None
     not_assigned_validity: str | None = None
+
+
+class SportsSheetDraft(BaseModel):
+    version: int = 2
+    players: list[dict[str, Any]] = Field(default_factory=list)
+    layout: dict[str, Any] = Field(default_factory=dict)
+    settings: dict[str, Any] = Field(default_factory=dict)
+    default_club: str = ""
+    saved_at: str = ""
+
+
+class SportsFieldLock(BaseModel):
+    workspace_id: str = "sports-default"
+    row_id: str
+    field: str
+    owner_id: str
+    owner_name: str = "Operator"
+    expires_at: str
+
+
+class SportsCollaborationState(BaseModel):
+    draft: SportsSheetDraft
+    locks: list[SportsFieldLock] = Field(default_factory=list)
+
+
+class SportsLockPayload(BaseModel):
+    workspace_id: str = "sports-default"
+    row_id: str
+    field: str
+    owner_id: str
+    owner_name: str = "Operator"
+
+
+class SportsFieldUpdatePayload(SportsLockPayload):
+    value: Any = None
+
+
+class SportsRowsPayload(BaseModel):
+    workspace_id: str = "sports-default"
+    owner_id: str
+    owner_name: str = "Operator"
+    count: int = Field(default=1, ge=1, le=50)
+
+
+class SportsRowDeletePayload(BaseModel):
+    workspace_id: str = "sports-default"
+    owner_id: str
+    row_id: str
+
+
+class SportsMetaUpdatePayload(BaseModel):
+    workspace_id: str = "sports-default"
+    owner_id: str
+    owner_name: str = "Operator"
+    layout: dict[str, Any] | None = None
+    settings: dict[str, Any] | None = None
+    default_club: str | None = None
 
 
 class CloudSyncStatus(BaseModel):

@@ -6,7 +6,8 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from app.core.paths import PROJECT_DIR, TEMPLATE_ASSETS_DIR, UPLOADS_PHOTOS_DIR, UPLOADS_STUDENTS_DIR
 from app.models.schemas import DataSourceItem, ProcessedPhotoResponse, StudentRecord, UploadResponse
-from app.services.file_store import save_background_asset, save_photo_collection, save_report_photo_cutout, save_student_dataset
+from app.services.file_store import save_background_asset, save_photo_collection, save_report_photo_cutout, save_sports_photo, save_student_dataset
+from app.services.supabase_sync import supabase_sync_service
 from app.utils.dataframe import load_student_dataframe
 
 
@@ -133,3 +134,10 @@ async def upload_report_photo_cutout(file: UploadFile = File(...)) -> ProcessedP
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     return ProcessedPhotoResponse(message="Photo background removed", photo_url=photo_url, file_name=saved_path.name)
+
+
+@router.post("/sports-photo", response_model=ProcessedPhotoResponse)
+async def upload_sports_photo(file: UploadFile = File(...)) -> ProcessedPhotoResponse:
+    saved_path, photo_url = await save_sports_photo(file)
+    supabase_sync_service.schedule_sports_photo_upload(saved_path)
+    return ProcessedPhotoResponse(message="Sports photo saved", photo_url=photo_url, file_name=saved_path.name)

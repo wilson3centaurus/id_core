@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import shutil
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -82,6 +83,22 @@ def wait_for_backend(url: str, timeout_seconds: float = 20.0) -> None:
     raise RuntimeError("IDCore Studio backend did not start in time.")
 
 
+def open_app_window(url: str) -> None:
+    candidates = [
+        Path(os.getenv("PROGRAMFILES(X86)", "")) / "Microsoft" / "Edge" / "Application" / "msedge.exe",
+        Path(os.getenv("PROGRAMFILES", "")) / "Microsoft" / "Edge" / "Application" / "msedge.exe",
+        Path(os.getenv("LOCALAPPDATA", "")) / "Microsoft" / "Edge" / "Application" / "msedge.exe",
+        Path(os.getenv("PROGRAMFILES", "")) / "Google" / "Chrome" / "Application" / "chrome.exe",
+        Path(os.getenv("PROGRAMFILES(X86)", "")) / "Google" / "Chrome" / "Application" / "chrome.exe",
+        Path(os.getenv("LOCALAPPDATA", "")) / "Google" / "Chrome" / "Application" / "chrome.exe",
+    ]
+    browser = next((path for path in candidates if path.is_file()), None)
+    if browser:
+        subprocess.Popen([str(browser), f"--app={url}", "--start-maximized"])
+        return
+    webbrowser.open(url)
+
+
 def main() -> None:
     global _runtime_root
     bundle_root = resolve_bundle_root()
@@ -116,6 +133,7 @@ def main() -> None:
         port=port,
         log_config=None,
         access_log=False,
+        lifespan="off" if os.getenv("IDCORE_SMOKE_TEST") == "1" else "auto",
     )
     server = uvicorn.Server(config)
     server_thread = threading.Thread(target=server.run, daemon=True)
@@ -126,13 +144,18 @@ def main() -> None:
     write_startup_log(f"Local API ready at {app_url}")
 
     if os.getenv("IDCORE_SMOKE_TEST") == "1":
+        for path in ("/", "/setup", "/portraits", "/api/portraits/templates", "/api/records/students"):
+            with urllib.request.urlopen(f"{app_url}{path}", timeout=15) as response:
+                if response.status != 200 or response.headers.get("WWW-Authenticate"):
+                    raise RuntimeError(f"Anonymous packaged check failed: {path}")
+            write_startup_log(f"Anonymous packaged check passed: {path}")
         server.should_exit = True
         server_thread.join(timeout=10)
         write_startup_log("Packaged smoke test completed")
         return
 
     if os.getenv("IDCORE_SKIP_BROWSER") != "1":
-        webbrowser.open(app_url)
+        open_app_window(app_url)
 
     root = tk.Tk()
     root.title(APP_NAME)
@@ -150,7 +173,7 @@ def main() -> None:
     button_row = ttk.Frame(shell)
     button_row.pack(anchor="w", pady=(0, 16))
 
-    ttk.Button(button_row, text="Open IDCore Studio", command=lambda: webbrowser.open(app_url)).pack(side="left")
+    ttk.Button(button_row, text="Open IDCore Studio", command=lambda: open_app_window(app_url)).pack(side="left")
     ttk.Button(button_row, text="Open Outputs Folder", command=lambda: os.startfile(str(runtime_root / "outputs"))).pack(side="left", padx=(12, 0))
 
     ttk.Label(

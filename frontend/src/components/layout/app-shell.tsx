@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpenText, Heart, Home, IdCard, Images, PanelLeftClose, PanelLeftOpen, Settings2, UsersRound } from "lucide-react";
+import { BookOpenText, Heart, Home, IdCard, Images, PanelLeftClose, PanelLeftOpen, Settings2, Sheet, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 
@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { to: "/", label: "Dashboard", icon: Home },
   { to: "/setup", label: "ID Setup Engine", icon: IdCard },
+  { to: "/portraits", label: "Portraits", icon: Images },
   { to: "/reports", label: "Report Book", icon: BookOpenText },
+  { to: "/sports-sheets", label: "Sports Sheets", icon: Sheet },
   { to: "/students", label: "Students", icon: UsersRound },
   { to: "/images", label: "Images", icon: Images },
   { to: "/settings", label: "Settings", icon: Settings2 },

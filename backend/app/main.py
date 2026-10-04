@@ -10,6 +10,7 @@ from app.api.routes.generation import router as generation_router
 from app.api.routes.records import router as records_router
 from app.api.routes.templates import router as templates_router
 from app.api.routes.uploads import router as uploads_router
+from app.api.routes.portraits import router as portraits_router
 from app.core.config import settings
 from app.core.paths import CONFIGS_DIR, FRONTEND_DIST_DIR, OUTPUTS_DIR, PROJECT_DIR, TEMPLATES_DIR, UPLOADS_DIR, ensure_project_dirs
 from app.services.supabase_sync import supabase_sync_service
@@ -43,6 +44,7 @@ app.include_router(uploads_router, prefix=settings.api_prefix)
 app.include_router(templates_router, prefix=settings.api_prefix)
 app.include_router(generation_router, prefix=settings.api_prefix)
 app.include_router(records_router, prefix=settings.api_prefix)
+app.include_router(portraits_router, prefix=settings.api_prefix)
 
 app.mount("/outputs", StaticFiles(directory=OUTPUTS_DIR), name="outputs")
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")

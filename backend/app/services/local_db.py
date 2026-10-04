@@ -214,6 +214,21 @@ class LocalDbService:
                 (key, value),
             )
 
+    def get_sports_sheet_draft(self) -> dict:
+        raw = self.get_setting("sports_sheet_draft", "")
+        if not raw:
+            return {"version": 2, "players": [], "layout": {}, "settings": {}, "default_club": "", "saved_at": ""}
+        try:
+            value = json.loads(raw)
+            return value if isinstance(value, dict) else {}
+        except (TypeError, json.JSONDecodeError):
+            return {"version": 2, "players": [], "layout": {}, "settings": {}, "default_club": "", "saved_at": ""}
+
+    def save_sports_sheet_draft(self, payload: dict) -> dict:
+        payload["saved_at"] = now_iso()
+        self.set_setting("sports_sheet_draft", json.dumps(payload))
+        return payload
+
     def get_app_settings(self) -> AppSettings:
         return AppSettings(
             base_image=self.get_setting("base_image", DEFAULT_BASE_IMAGE),

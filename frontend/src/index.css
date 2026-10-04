@@ -62,6 +62,174 @@
 }
 
 @layer components {
+  .sports-card-canvas {
+    position: relative;
+    width: min(100%, 700px);
+    aspect-ratio: 1011 / 638;
+    overflow: hidden;
+    container-type: inline-size;
+    background-color: white;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    color: #0f172a;
+  }
+
+  .sports-card-default-base {
+    border: 1px solid #dbe3ec;
+    background: linear-gradient(to bottom, #04733a 0 17.5%, #f3e91b 17.5% 19%, #fff 19% 93%, #04733a 93% 100%);
+  }
+
+  .sports-card-brand {
+    position: absolute;
+    inset: 3.7% 4% auto;
+    display: grid;
+    color: white;
+    line-height: 1.15;
+  }
+
+  .sports-card-brand strong {
+    font-size: 4cqw;
+  }
+
+  .sports-card-brand span {
+    margin-top: 0.6%;
+    font-size: 2cqw;
+    font-weight: 600;
+  }
+
+  .sports-card-photo {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: #f8fafc;
+  }
+
+  .sports-card-photo img,
+  .sports-frame-editor img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .sports-card-text {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+
+  .sports-card-compact {
+    width: 100%;
+  }
+
+  .sports-crop-stage {
+    position: relative;
+    height: min(58vh, 520px);
+    overflow: hidden;
+    border: 1px solid #cbd5e1;
+    background: #e2e8f0;
+  }
+
+  .sports-frame-editor {
+    position: absolute;
+    z-index: 20;
+    cursor: move;
+    touch-action: none;
+    border: 3px dashed #04733a;
+    background: rgba(255, 255, 255, 0.15);
+    box-shadow: 0 0 0 9999px rgba(248, 250, 252, 0.32);
+  }
+
+  .sports-frame-handle {
+    position: absolute;
+    z-index: 2;
+    width: 22px;
+    height: 22px;
+    border: 3px solid white;
+    border-radius: 50%;
+    background: #04733a;
+    box-shadow: 0 1px 6px rgba(15, 23, 42, 0.45);
+  }
+
+  .sports-frame-nw { left: -12px; top: -12px; cursor: nwse-resize; }
+  .sports-frame-ne { right: -12px; top: -12px; cursor: nesw-resize; }
+  .sports-frame-sw { bottom: -12px; left: -12px; cursor: nesw-resize; }
+  .sports-frame-se { bottom: -12px; right: -12px; cursor: nwse-resize; }
+
+  .sports-layout-editor {
+    position: relative;
+    width: min(100%, 760px);
+    aspect-ratio: 1011 / 638;
+    container-type: inline-size;
+  }
+
+  .sports-layout-editor > .sports-card-canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  .sports-text-frame-editor {
+    position: absolute;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    cursor: move;
+    touch-action: none;
+    border: 3px dashed #04733a;
+    background: rgba(255, 255, 255, 0.36);
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .sports-text-frame-editor > span {
+    max-width: 100%;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .sports-a4-page {
+    position: relative;
+    width: min(520px, calc(100vw - 4rem));
+    aspect-ratio: 210 / 297;
+    overflow: hidden;
+    background: white;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.12);
+  }
+
+  .sports-cut-line {
+    position: absolute;
+    z-index: 40;
+    pointer-events: none;
+    color: #334155;
+  }
+
+  .sports-cut-vertical {
+    top: 0;
+    bottom: 0;
+    border-left: 1.5px dashed currentColor;
+  }
+
+  .sports-cut-horizontal {
+    right: 0;
+    left: 0;
+    border-top: 1.5px dashed currentColor;
+  }
+
+  .sports-a4-page .sports-card-canvas {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+@layer components {
   .glass-card {
     @apply border border-border bg-white shadow-sm;
   }

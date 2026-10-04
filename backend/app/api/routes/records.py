@@ -16,10 +16,19 @@ from app.models.schemas import (
     PhotoSyncPayload,
     PhotoSyncResult,
     ReportLayout,
+    SportsSheetDraft,
+    SportsCollaborationState,
+    SportsFieldLock,
+    SportsFieldUpdatePayload,
+    SportsLockPayload,
+    SportsMetaUpdatePayload,
+    SportsRowDeletePayload,
+    SportsRowsPayload,
     StudentDbRecord,
     StudentWriteResponse,
 )
 from app.services.local_db import local_db_service
+from app.services.sports_collaboration import CollaborationConflict, sports_collaboration_service
 from app.services.supabase_sync import supabase_sync_service
 
 
@@ -38,6 +47,67 @@ def save_app_settings(payload: AppSettingsPayload) -> AppSettings:
         report_base_image=payload.report_base_image,
         not_assigned_validity=payload.not_assigned_validity,
     )
+
+
+@router.get("/sports-sheet-draft", response_model=SportsSheetDraft)
+def get_sports_sheet_draft() -> SportsSheetDraft:
+    return SportsSheetDraft.model_validate(local_db_service.get_sports_sheet_draft())
+
+
+@router.put("/sports-sheet-draft", response_model=SportsSheetDraft)
+def save_sports_sheet_draft(payload: SportsSheetDraft) -> SportsSheetDraft:
+    saved = local_db_service.save_sports_sheet_draft(payload.model_dump())
+    supabase_sync_service.schedule_sports_draft_push()
+    return SportsSheetDraft.model_validate(saved)
+
+
+@router.get("/sports-collaboration", response_model=SportsCollaborationState)
+def get_sports_collaboration(workspace_id: str = "sports-default") -> SportsCollaborationState:
+    return SportsCollaborationState.model_validate(sports_collaboration_service.state(workspace_id))
+
+
+@router.post("/sports-collaboration/locks", response_model=SportsFieldLock)
+def acquire_sports_lock(payload: SportsLockPayload) -> SportsFieldLock:
+    try:
+        return SportsFieldLock.model_validate(sports_collaboration_service.acquire(payload.model_dump()))
+    except (CollaborationConflict, ValueError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/sports-collaboration/locks/release")
+def release_sports_lock(payload: SportsLockPayload) -> dict[str, str]:
+    sports_collaboration_service.release(payload.model_dump())
+    return {"status": "ok"}
+
+
+@router.put("/sports-collaboration/field", response_model=SportsSheetDraft)
+def save_sports_field(payload: SportsFieldUpdatePayload) -> SportsSheetDraft:
+    try:
+        return SportsSheetDraft.model_validate(sports_collaboration_service.save_field(payload.model_dump()))
+    except CollaborationConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Sports-sheet row not found") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/sports-collaboration/rows", response_model=SportsSheetDraft)
+def add_sports_rows(payload: SportsRowsPayload) -> SportsSheetDraft:
+    return SportsSheetDraft.model_validate(sports_collaboration_service.add_rows(payload.model_dump()))
+
+
+@router.delete("/sports-collaboration/rows", response_model=SportsSheetDraft)
+def delete_sports_row(payload: SportsRowDeletePayload) -> SportsSheetDraft:
+    try:
+        return SportsSheetDraft.model_validate(sports_collaboration_service.delete_row(payload.model_dump()))
+    except CollaborationConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.put("/sports-collaboration/meta", response_model=SportsSheetDraft)
+def save_sports_meta(payload: SportsMetaUpdatePayload) -> SportsSheetDraft:
+    return SportsSheetDraft.model_validate(sports_collaboration_service.save_meta(payload.model_dump()))
 
 
 @router.get("/cloud-sync-status", response_model=CloudSyncStatus)

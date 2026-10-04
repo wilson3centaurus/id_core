@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from fastapi import UploadFile
 
-from app.core.paths import PROJECT_DIR, TEMPLATE_ASSETS_DIR, UPLOADS_PHOTOS_DIR, UPLOADS_REPORTS_DIR, UPLOADS_STUDENTS_DIR
+from app.core.paths import PROJECT_DIR, TEMPLATE_ASSETS_DIR, UPLOADS_PHOTOS_DIR, UPLOADS_REPORTS_DIR, UPLOADS_SPORTS_DIR, UPLOADS_STUDENTS_DIR
 from app.services.image_ops import remove_background_bytes
 
 
@@ -50,4 +50,9 @@ async def save_report_photo_cutout(upload: UploadFile) -> tuple[Path, str]:
     file_path = UPLOADS_REPORTS_DIR / output_name
     contents = await upload.read()
     remove_background_bytes(contents, file_path)
+    return file_path, f"/{file_path.relative_to(PROJECT_DIR).as_posix()}"
+
+
+async def save_sports_photo(upload: UploadFile) -> tuple[Path, str]:
+    file_path = await save_upload_file(upload, UPLOADS_SPORTS_DIR)
     return file_path, f"/{file_path.relative_to(PROJECT_DIR).as_posix()}"
